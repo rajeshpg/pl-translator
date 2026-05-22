@@ -7,6 +7,7 @@ interface PromptBarProps {
   sourceLang: string;
   isGenerating: boolean;
   onGenerate: (detectedLang: string | null) => void;
+  iterationCount: number;
 }
 
 export function PromptBar({
@@ -15,6 +16,7 @@ export function PromptBar({
   sourceLang,
   isGenerating,
   onGenerate,
+  iterationCount,
 }: PromptBarProps) {
   const detectedLang = detectLanguage(prompt);
   const effectiveLangId = detectedLang ?? sourceLang;
@@ -27,6 +29,16 @@ export function PromptBar({
       onGenerate(detectedLang);
     }
   };
+
+  const progressLabel = isGenerating
+    ? iterationCount === 0
+      ? "Generating…"
+      : iterationCount === 1
+      ? "Reviewing… (pass 1/3)"
+      : iterationCount === 2
+      ? "Refining… (pass 2/3)"
+      : "Reviewing… (pass 3/3)"
+    : null;
 
   return (
     <div className="prompt-bar">
@@ -46,6 +58,7 @@ export function PromptBar({
       >
         {isGenerating ? "Generating…" : `Generate in ${effectiveLangLabel} →`}
       </button>
+      {progressLabel && <div className="prompt-progress">{progressLabel}</div>}
     </div>
   );
 }

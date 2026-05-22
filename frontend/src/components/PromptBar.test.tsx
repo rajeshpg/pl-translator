@@ -9,6 +9,7 @@ const defaultProps = {
   sourceLang: "python",
   isGenerating: false,
   onGenerate: vi.fn(),
+  iterationCount: 0,
 };
 
 describe("PromptBar", () => {
@@ -73,5 +74,40 @@ describe("PromptBar", () => {
     render(<PromptBar {...defaultProps} prompt="" onGenerate={onGenerate} />);
     await user.type(screen.getByRole("textbox"), "{Enter}");
     expect(onGenerate).not.toHaveBeenCalled();
+  });
+
+  it("shows no progress label when not generating", () => {
+    const { container } = render(<PromptBar {...defaultProps} />);
+    expect(container.querySelector(".prompt-progress")).not.toBeInTheDocument();
+  });
+
+  it("shows 'Generating…' progress label when isGenerating=true and iterationCount=0", () => {
+    const { container } = render(
+      <PromptBar {...defaultProps} prompt="write fibonacci" isGenerating={true} iterationCount={0} />
+    );
+    const label = container.querySelector(".prompt-progress");
+    expect(label).toBeInTheDocument();
+    expect(label).toHaveTextContent("Generating…");
+  });
+
+  it("shows 'Reviewing… (pass 1/3)' when iterationCount=1", () => {
+    const { container } = render(
+      <PromptBar {...defaultProps} prompt="write fibonacci" isGenerating={true} iterationCount={1} />
+    );
+    expect(container.querySelector(".prompt-progress")).toHaveTextContent("Reviewing… (pass 1/3)");
+  });
+
+  it("shows 'Refining… (pass 2/3)' when iterationCount=2", () => {
+    const { container } = render(
+      <PromptBar {...defaultProps} prompt="write fibonacci" isGenerating={true} iterationCount={2} />
+    );
+    expect(container.querySelector(".prompt-progress")).toHaveTextContent("Refining… (pass 2/3)");
+  });
+
+  it("shows 'Reviewing… (pass 3/3)' when iterationCount=3", () => {
+    const { container } = render(
+      <PromptBar {...defaultProps} prompt="write fibonacci" isGenerating={true} iterationCount={3} />
+    );
+    expect(container.querySelector(".prompt-progress")).toHaveTextContent("Reviewing… (pass 3/3)");
   });
 });
