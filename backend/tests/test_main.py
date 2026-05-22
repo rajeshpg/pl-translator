@@ -104,3 +104,102 @@ async def test_generate_ollama_unavailable_streams_error(app):
             })
     assert response.status_code == 200
     assert "error" in response.text.lower()
+
+
+from unittest.mock import AsyncMock
+
+
+@pytest.mark.asyncio
+async def test_agent_generate_empty_prompt_returns_400(app):
+    async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as client:
+        response = await client.post("/agent/generate", json={
+            "prompt": "   ",
+            "source_lang": "python",
+        })
+    assert response.status_code == 400
+
+
+@pytest.mark.asyncio
+async def test_agent_generate_missing_source_lang_returns_422(app):
+    async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as client:
+        response = await client.post("/agent/generate", json={"prompt": "fibonacci"})
+    assert response.status_code == 422
+
+
+@pytest.mark.asyncio
+async def test_agent_generate_streams_iteration_and_done_on_first_ok(app):
+    with patch("main.generate_code", AsyncMock(return_value="def fib(): pass")):
+        with patch("main.review_code", AsyncMock(return_value={"ok": True, "issues": []})):
+            async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as client:
+                response = await client.post("/agent/generate", json={
+                    "prompt": "fibonacci",
+                    "source_lang": "python",
+                })
+
+    assert response.status_code == 200
+    events = [
+        json.loads(line[6:])
+        for line in response.text.splitlines()
+        if line.startswith("data: ")
+    ]
+    iteration_events = [e for e in events if e.get("event") == "iteration"]
+    done_events = [e for e in events if e.get("event") == "done"]
+
+    assert len(iteration_events) == 1
+    assert iteration_events[0] == {"event": "iteration", "n": 1, "code": "def fib(): pass", "issues": []}
+    assert len(done_events) == 1
+    assert done_events[0]["code"] == "def fib(): pass"
+    assert done_events[0]["iterations"] == 1
+    assert "warnings" not in done_events[0]
+
+
+@pytest.mark.asyncio
+async def test_agent_generate_retries_and_emits_warnings_after_three_failures(app):
+    gen_mock = AsyncMock(return_value="def fib(): pass")
+    rev_mock = AsyncMock(return_value={"ok": False, "issues": ["missing return"]})
+
+    with patch("main.generate_code", gen_mock):
+        with patch("main.review_code", rev_mock):
+            async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as client:
+                response = await client.post("/agent/generate", json={
+                    "prompt": "fibonacci",
+                    "source_lang": "python",
+                })
+
+    assert response.status_code == 200
+    events = [
+        json.loads(line[6:])
+        for line in response.text.splitlines()
+        if line.startswith("data: ")
+    ]
+    iteration_events = [e for e in events if e.get("event") == "iteration"]
+    done_events = [e for e in events if e.get("event") == "done"]
+
+    assert gen_mock.call_count == 3
+    assert len(iteration_events) == 3
+    assert all(e["issues"] == ["missing return"] for e in iteration_events)
+    assert len(done_events) == 1
+    assert done_events[0]["iterations"] == 3
+    assert done_events[0].get("warnings") == ["max iterations reached"]
+
+
+@pytest.mark.asyncio
+async def test_agent_generate_streams_error_when_generator_raises(app):
+    import httpx as _httpx
+
+    with patch("main.generate_code", AsyncMock(side_effect=_httpx.ConnectError("refused"))):
+        async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as client:
+            response = await client.post("/agent/generate", json={
+                "prompt": "fibonacci",
+                "source_lang": "python",
+            })
+
+    assert response.status_code == 200
+    events = [
+        json.loads(line[6:])
+        for line in response.text.splitlines()
+        if line.startswith("data: ")
+    ]
+    error_events = [e for e in events if e.get("event") == "error"]
+    assert len(error_events) == 1
+    assert "refused" in error_events[0]["error"]

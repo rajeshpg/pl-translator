@@ -5,6 +5,7 @@ from fastapi import FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import StreamingResponse
 from pydantic import BaseModel, Field
+from agent import generate_code, review_code
 
 logger = logging.getLogger("uvicorn.error")
 
@@ -97,6 +98,44 @@ async def generate(request: GenerateRequest):
             yield f"data: {json.dumps({'error': str(exc)})}\n\n"
 
     return StreamingResponse(stream_from_ollama(), media_type="text/event-stream")
+
+
+@app.post("/agent/generate")
+async def agent_generate(request: GenerateRequest):
+    if not request.prompt.strip():
+        raise HTTPException(status_code=400, detail="prompt must not be empty")
+
+    async def _stream():
+        code = ""
+        issues: list[str] = []
+
+        for n in range(1, 4):
+            try:
+                prev_code = code if n > 1 else None
+                code = await generate_code(request.prompt, request.source_lang, prev_code, issues)
+            except httpx.HTTPError as exc:
+                yield f"data: {json.dumps({'event': 'error', 'error': str(exc)})}\n\n"
+                return
+
+            if not code.strip():
+                issues = ["generated empty output"]
+                yield f"data: {json.dumps({'event': 'iteration', 'n': n, 'code': code, 'issues': issues})}\n\n"
+                if n == 3:
+                    yield f"data: {json.dumps({'event': 'done', 'code': code, 'iterations': n, 'warnings': ['max iterations reached']})}\n\n"
+                continue
+
+            result = await review_code(code, request.source_lang)
+            issues = result.get("issues", [])
+            yield f"data: {json.dumps({'event': 'iteration', 'n': n, 'code': code, 'issues': issues})}\n\n"
+
+            if result["ok"]:
+                yield f"data: {json.dumps({'event': 'done', 'code': code, 'iterations': n})}\n\n"
+                return
+
+            if n == 3:
+                yield f"data: {json.dumps({'event': 'done', 'code': code, 'iterations': n, 'warnings': ['max iterations reached']})}\n\n"
+
+    return StreamingResponse(_stream(), media_type="text/event-stream")
 
 
 @app.post("/translate")
