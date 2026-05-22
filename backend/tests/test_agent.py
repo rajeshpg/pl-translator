@@ -141,3 +141,42 @@ async def test_review_code_ollama_unavailable_returns_ok_true():
     with patch("httpx.AsyncClient.stream", lambda *a, **k: _FailCtx()):
         result = await review_code("def fib(): pass", "python")
     assert result == {"ok": True, "issues": []}
+
+
+@pytest.mark.asyncio
+async def test_generate_code_http_error_propagates():
+    import httpx as _httpx
+
+    class _FailCtx:
+        async def __aenter__(self):
+            raise _httpx.ConnectError("connection refused")
+        async def __aexit__(self, *args):
+            pass
+
+    with patch("httpx.AsyncClient.stream", lambda *a, **k: _FailCtx()):
+        with pytest.raises(_httpx.ConnectError):
+            await generate_code("fibonacci", "python", None, [])
+
+
+@pytest.mark.asyncio
+async def test_review_code_http_status_error_returns_ok_true():
+    import httpx as _httpx
+
+    class _ErrorResponse:
+        def raise_for_status(self):
+            raise _httpx.HTTPStatusError(
+                "500 Internal Server Error",
+                request=_httpx.Request("POST", "http://localhost:11434/api/generate"),
+                response=_httpx.Response(500),
+            )
+        async def aiter_lines(self):
+            return
+            yield
+
+    class _MockStreamCtx:
+        async def __aenter__(self): return _ErrorResponse()
+        async def __aexit__(self, *args): pass
+
+    with patch("httpx.AsyncClient.stream", lambda *a, **k: _MockStreamCtx()):
+        result = await review_code("def fib(): pass", "python")
+    assert result == {"ok": True, "issues": []}
