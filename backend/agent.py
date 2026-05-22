@@ -5,8 +5,11 @@ OLLAMA_URL = "http://localhost:11434"
 MODEL = "hf.co/Qwen/Qwen2.5-Coder-14B-Instruct-GGUF:latest"
 
 _GENERATOR_SYSTEM = (
-    "You are an expert programmer. Output ONLY the code with no explanation, "
-    "no markdown fences, no commentary. Write clean, idiomatic {source_lang} code."
+    "You are an expert programmer. "
+    "Output ONLY raw source code. "
+    "Do not use triple backticks. Do not use any backticks. Do not add a language tag. "
+    "Do not explain the code. Do not add any text before or after the code. "
+    "Write clean, idiomatic {source_lang} code."
 )
 
 _REVIEWER_SYSTEM = (
@@ -40,7 +43,13 @@ async def generate_code(
         async with client.stream(
             "POST",
             f"{OLLAMA_URL}/api/generate",
-            json={"model": MODEL, "prompt": user_prompt, "system": system, "stream": True},
+            json={
+                "model": MODEL,
+                "prompt": user_prompt,
+                "system": system,
+                "stream": True,
+                "options": {"temperature": 0},
+            },
         ) as response:
             response.raise_for_status()
             async for line in response.aiter_lines():
