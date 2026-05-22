@@ -62,4 +62,15 @@ describe("useTranslation", () => {
     });
     expect(result.current.isLoading).toBe(false);
   });
+
+  it("skips fetch when isGenerating is true", async () => {
+    const { result } = renderHook(() =>
+      useTranslation("x = 1", "python", "typescript", true)
+    );
+    await act(async () => {
+      vi.advanceTimersByTime(800);
+    });
+    expect(global.fetch).not.toHaveBeenCalled();
+    expect(result.current.isLoading).toBe(false);
+  });
 });
