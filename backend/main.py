@@ -90,7 +90,7 @@ async def generate(request: GenerateRequest):
                         try:
                             chunk = json.loads(line)
                             if chunk.get("done"):
-                                _log_metrics(chunk, "generate", request.source_lang)
+                                _log_metrics(chunk, request.source_lang, "generate")
                         except json.JSONDecodeError:
                             pass
         except httpx.HTTPError as exc:
