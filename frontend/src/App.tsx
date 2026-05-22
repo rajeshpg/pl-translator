@@ -12,7 +12,7 @@ function App() {
   const [sourceCode, setSourceCode] = useState("");
   const [prompt, setPrompt] = useState("");
 
-  const { generate, output: generatedCode, isGenerating, error: genError } = useGeneration();
+  const { generate, output: generatedCode, isGenerating, error: genError, iterationCount } = useGeneration();
   const { output, isLoading, error, isCached } = useTranslation(
     sourceCode,
     sourceLang,
@@ -47,6 +47,7 @@ function App() {
         sourceLang={sourceLang}
         isGenerating={isGenerating}
         onGenerate={handleGenerate}
+        iterationCount={iterationCount}
       />
       <main className="editors">
         <div className="editor-panel">
