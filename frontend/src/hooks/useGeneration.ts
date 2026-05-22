@@ -4,6 +4,8 @@ export function useGeneration() {
   const [output, setOutput] = useState("");
   const [isGenerating, setIsGenerating] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [iterationCount, setIterationCount] = useState(0);
+  const [issues, setIssues] = useState<string[]>([]);
   const abortRef = useRef<AbortController | null>(null);
 
   const generate = (prompt: string, sourceLang: string) => {
@@ -13,10 +15,12 @@ export function useGeneration() {
     setIsGenerating(true);
     setError(null);
     setOutput("");
+    setIterationCount(0);
+    setIssues([]);
 
     const run = async () => {
       try {
-        const response = await fetch("/api/generate", {
+        const response = await fetch("/api/agent/generate", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({ prompt, source_lang: sourceLang }),
@@ -39,12 +43,19 @@ export function useGeneration() {
             if (!line.startsWith("data: ")) continue;
             try {
               const data = JSON.parse(line.slice(6));
-              if (data.error) {
+              if (data.event === "iteration") {
+                setOutput(data.code);
+                setIterationCount(data.n);
+                setIssues(data.issues);
+              } else if (data.event === "done") {
+                setOutput(data.code);
+                setIsGenerating(false);
+                if (!data.warnings) {
+                  setIssues([]);
+                }
+              } else if (data.event === "error") {
                 setError(data.error);
-                return;
-              }
-              if (data.response) {
-                setOutput((prev) => prev + data.response);
+                setIsGenerating(false);
               }
             } catch {
               // partial line — ignore
@@ -63,5 +74,5 @@ export function useGeneration() {
     run();
   };
 
-  return { generate, output, isGenerating, error };
+  return { generate, output, isGenerating, error, iterationCount, issues };
 }
