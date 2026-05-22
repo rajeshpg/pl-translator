@@ -49,9 +49,11 @@ export function useGeneration() {
                 setIssues(data.issues);
               } else if (data.event === "done") {
                 setOutput(data.code);
+                setIterationCount(data.iterations);
                 setIsGenerating(false);
                 if (!data.warnings) {
                   setIssues([]);
+                  // when warnings present, keep issues — reviewer found problems we couldn't fix
                 }
               } else if (data.event === "error") {
                 setError(data.error);
