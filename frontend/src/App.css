@@ -146,3 +146,60 @@ body {
   overflow: hidden;
   text-overflow: ellipsis;
 }
+
+/* ── Prompt bar ── */
+.prompt-bar {
+  display: flex;
+  gap: 8px;
+  padding: 10px 24px;
+  background: #16213e;
+  border-bottom: 1px solid #0f3460;
+  flex-shrink: 0;
+}
+
+.prompt-input {
+  flex: 1;
+  background: #0f3460;
+  color: #e0e0e0;
+  border: 1px solid #1a4a7a;
+  border-radius: 6px;
+  padding: 8px 12px;
+  font-size: 0.9rem;
+  outline: none;
+  transition: border-color 0.15s;
+}
+
+.prompt-input:focus {
+  border-color: #e94560;
+}
+
+.prompt-input::placeholder {
+  color: #8888a8;
+}
+
+.prompt-input:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.prompt-button {
+  background: #e94560;
+  color: #fff;
+  border: none;
+  border-radius: 6px;
+  padding: 8px 16px;
+  font-size: 0.9rem;
+  font-weight: 600;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: opacity 0.15s;
+}
+
+.prompt-button:hover:not(:disabled) {
+  opacity: 0.85;
+}
+
+.prompt-button:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
