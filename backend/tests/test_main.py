@@ -1,7 +1,7 @@
 import pytest
 import json
 from httpx import AsyncClient, ASGITransport
-from unittest.mock import patch
+from unittest.mock import AsyncMock, patch
 
 
 @pytest.fixture
@@ -106,9 +106,6 @@ async def test_generate_ollama_unavailable_streams_error(app):
     assert "error" in response.text.lower()
 
 
-from unittest.mock import AsyncMock
-
-
 @pytest.mark.asyncio
 async def test_agent_generate_empty_prompt_returns_400(app):
     async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as client:
@@ -180,6 +177,33 @@ async def test_agent_generate_retries_and_emits_warnings_after_three_failures(ap
     assert all(e["issues"] == ["missing return"] for e in iteration_events)
     assert len(done_events) == 1
     assert done_events[0]["iterations"] == 3
+    assert done_events[0].get("warnings") == ["max iterations reached"]
+
+
+@pytest.mark.asyncio
+async def test_agent_generate_empty_code_retries_and_emits_warnings(app):
+    gen_mock = AsyncMock(return_value="   ")  # always returns whitespace
+
+    with patch("main.generate_code", gen_mock):
+        async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as client:
+            response = await client.post("/agent/generate", json={
+                "prompt": "fibonacci",
+                "source_lang": "python",
+            })
+
+    assert response.status_code == 200
+    events = [
+        json.loads(line[6:])
+        for line in response.text.splitlines()
+        if line.startswith("data: ")
+    ]
+    iteration_events = [e for e in events if e.get("event") == "iteration"]
+    done_events = [e for e in events if e.get("event") == "done"]
+
+    assert gen_mock.call_count == 3
+    assert len(iteration_events) == 3
+    assert all(e["issues"] == ["generated empty output"] for e in iteration_events)
+    assert len(done_events) == 1
     assert done_events[0].get("warnings") == ["max iterations reached"]
 
 
