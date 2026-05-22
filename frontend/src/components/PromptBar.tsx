@@ -7,7 +7,7 @@ interface PromptBarProps {
   sourceLang: string;
   isGenerating: boolean;
   onGenerate: (detectedLang: string | null) => void;
-  iterationCount?: number;
+  iterationCount: number;
 }
 
 export function PromptBar({
@@ -16,7 +16,7 @@ export function PromptBar({
   sourceLang,
   isGenerating,
   onGenerate,
-  iterationCount = 0,
+  iterationCount,
 }: PromptBarProps) {
   const detectedLang = detectLanguage(prompt);
   const effectiveLangId = detectedLang ?? sourceLang;

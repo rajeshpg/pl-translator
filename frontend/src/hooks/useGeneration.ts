@@ -49,7 +49,6 @@ export function useGeneration() {
                 setIssues(data.issues);
               } else if (data.event === "done") {
                 setOutput(data.code);
-                setIterationCount(data.iterations);
                 setIsGenerating(false);
                 if (!data.warnings) {
                   setIssues([]);

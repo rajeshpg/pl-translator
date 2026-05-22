@@ -1,13 +1,11 @@
 import json
-import logging
+import sys
 import httpx
 from fastapi import FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import StreamingResponse
 from pydantic import BaseModel, Field
 from agent import generate_code, review_code
-
-logger = logging.getLogger("uvicorn.error")
 
 app = FastAPI()
 
@@ -49,13 +47,11 @@ def _log_metrics(chunk: dict, source_lang: str, target_lang: str) -> None:
     eval_ns = chunk.get("eval_duration", 0)
     tokens_per_sec = eval_tokens / (eval_ns / ns) if eval_ns else 0
 
-    logger.info(
-        "ollama_metrics source=%s target=%s total_ms=%.0f load_ms=%.0f "
-        "prompt_tokens=%d prompt_ms=%.0f gen_tokens=%d tokens_per_sec=%.1f",
-        source_lang, target_lang,
-        total_ms, load_ms,
-        prompt_tokens, prompt_ms,
-        eval_tokens, tokens_per_sec,
+    print(
+        f"ollama_metrics source={source_lang} target={target_lang} total_ms={total_ms:.0f} load_ms={load_ms:.0f} "
+        f"prompt_tokens={prompt_tokens} prompt_ms={prompt_ms:.0f} gen_tokens={eval_tokens} tokens_per_sec={tokens_per_sec:.1f}",
+        file=sys.stderr,
+        flush=True,
     )
 
 
