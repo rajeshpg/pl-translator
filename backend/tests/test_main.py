@@ -1,9 +1,7 @@
 import pytest
 import json
 from httpx import AsyncClient, ASGITransport
-from unittest.mock import patch, AsyncMock, MagicMock
-
-pytest_plugins = ["pytest_asyncio"]
+from unittest.mock import patch
 
 
 @pytest.fixture

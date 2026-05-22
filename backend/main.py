@@ -3,7 +3,7 @@ import httpx
 from fastapi import FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import StreamingResponse
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 
 app = FastAPI()
 
@@ -25,8 +25,8 @@ SYSTEM_PROMPT = (
 
 
 class TranslateRequest(BaseModel):
-    source_lang: str
-    target_lang: str
+    source_lang: str = Field(min_length=1)
+    target_lang: str = Field(min_length=1)
     code: str
 
 
@@ -59,7 +59,7 @@ async def translate(request: TranslateRequest):
                     async for line in response.aiter_lines():
                         if line:
                             yield f"data: {line}\n\n"
-        except httpx.ConnectError:
-            yield f"data: {json.dumps({'error': 'Ollama unavailable. Run: ollama serve'})}\n\n"
+        except httpx.HTTPError as exc:
+            yield f"data: {json.dumps({'error': str(exc)})}\n\n"
 
     return StreamingResponse(stream_from_ollama(), media_type="text/event-stream")
