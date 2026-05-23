@@ -1,6 +1,6 @@
 # UI Redesign — Panel Headers & Visual Polish Implementation Plan
 
-> **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
+> **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [x]`) syntax for tracking.
 
 **Goal:** Replace the disconnected header language selectors and floating status badges with panel headers, add ghost skeleton empty states, and add a Copy button to the output panel.
 
@@ -15,7 +15,7 @@
 **Files:**
 - Modify: `frontend/src/App.css`
 
-- [ ] **Step 1: Replace the Editors and Status sections**
+- [x] **Step 1: Replace the Editors and Status sections**
 
 Find the `/* ── Editors ── */` block through the end of `/* ── Status overlays ── */` and replace with:
 
@@ -219,7 +219,7 @@ Find the `/* ── Editors ── */` block through the end of `/* ── Statu
 }
 ```
 
-- [ ] **Step 2: Remove `.selectors` and `.arrow` from the Header block**
+- [x] **Step 2: Remove `.selectors` and `.arrow` from the Header block**
 
 Find and delete these two rules (they are replaced by the panel Source/Output labels):
 
@@ -237,7 +237,7 @@ Find and delete these two rules (they are replaced by the panel Source/Output la
 }
 ```
 
-- [ ] **Step 3: Add `.shortcut-hint` and update `.editor-clear-btn` in the Header block**
+- [x] **Step 3: Add `.shortcut-hint` and update `.editor-clear-btn` in the Header block**
 
 After the `.title` rule, add:
 
@@ -270,7 +270,7 @@ Replace the existing `.editor-clear-btn` rule (it had `position: absolute`) with
 }
 ```
 
-- [ ] **Step 4: Commit**
+- [x] **Step 4: Commit**
 
 ```bash
 git add frontend/src/App.css
@@ -285,7 +285,7 @@ git commit -m "style: add panel header, status badge, ghost skeleton CSS"
 - Create: `frontend/src/components/EditorPanel.tsx`
 - Create: `frontend/src/components/EditorPanel.test.tsx`
 
-- [ ] **Step 1: Write the failing tests**
+- [x] **Step 1: Write the failing tests**
 
 Create `frontend/src/components/EditorPanel.test.tsx`:
 
@@ -447,7 +447,7 @@ describe("EditorPanel — output role", () => {
 });
 ```
 
-- [ ] **Step 2: Run tests to verify they fail**
+- [x] **Step 2: Run tests to verify they fail**
 
 ```bash
 cd frontend && npm test -- EditorPanel
@@ -455,7 +455,7 @@ cd frontend && npm test -- EditorPanel
 
 Expected: multiple failures like `Cannot find module './EditorPanel'`
 
-- [ ] **Step 3: Implement EditorPanel.tsx**
+- [x] **Step 3: Implement EditorPanel.tsx**
 
 Create `frontend/src/components/EditorPanel.tsx`:
 
@@ -569,7 +569,7 @@ export function EditorPanel({
 }
 ```
 
-- [ ] **Step 4: Run tests to verify they pass**
+- [x] **Step 4: Run tests to verify they pass**
 
 ```bash
 cd frontend && npm test -- EditorPanel
@@ -577,7 +577,7 @@ cd frontend && npm test -- EditorPanel
 
 Expected: all tests PASS
 
-- [ ] **Step 5: Commit**
+- [x] **Step 5: Commit**
 
 ```bash
 git add frontend/src/components/EditorPanel.tsx frontend/src/components/EditorPanel.test.tsx
@@ -591,7 +591,7 @@ git commit -m "feat: add EditorPanel component with panel header, status badge, 
 **Files:**
 - Modify: `frontend/src/App.tsx`
 
-- [ ] **Step 1: Replace App.tsx with the updated version**
+- [x] **Step 1: Replace App.tsx with the updated version**
 
 ```tsx
 import { useState, useEffect } from "react";
@@ -692,7 +692,7 @@ function App() {
 export default App;
 ```
 
-- [ ] **Step 2: Run full test suite**
+- [x] **Step 2: Run full test suite**
 
 ```bash
 cd frontend && npm test
@@ -700,7 +700,7 @@ cd frontend && npm test
 
 Expected: all tests PASS (PromptBar, CodeEditor, EditorPanel, LanguageSelector)
 
-- [ ] **Step 3: Start dev server and verify visually**
+- [x] **Step 3: Start dev server and verify visually**
 
 ```bash
 cd frontend && npm run dev
@@ -717,7 +717,7 @@ Open http://localhost:5173 and check:
 - Source clear button (×): appears when source has code, clears on click
 - Editor panels are inset 24px from app edges, aligning with prompt bar content
 
-- [ ] **Step 4: Commit**
+- [x] **Step 4: Commit**
 
 ```bash
 git add frontend/src/App.tsx

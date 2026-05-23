@@ -1,6 +1,6 @@
 # Prompt Bar — Code Generation Feature Implementation Plan
 
-> **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
+> **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [x]`) syntax for tracking.
 
 **Goal:** Add a full-width prompt bar above the editors where users type a natural language code request; the app detects the language from the prompt, streams generated code into the left editor via a new `/generate` backend endpoint, then automatically triggers the existing translation pipeline once generation completes.
 
@@ -35,7 +35,7 @@
 - Create: `frontend/src/utils/detectLanguage.ts`
 - Create: `frontend/src/utils/detectLanguage.test.ts`
 
-- [ ] **Step 1: Write the failing tests**
+- [x] **Step 1: Write the failing tests**
 
 Create `frontend/src/utils/detectLanguage.test.ts`:
 
@@ -78,7 +78,7 @@ describe("detectLanguage", () => {
 });
 ```
 
-- [ ] **Step 2: Run to verify they fail**
+- [x] **Step 2: Run to verify they fail**
 
 ```bash
 cd frontend && npm test -- --run utils/detectLanguage
@@ -86,7 +86,7 @@ cd frontend && npm test -- --run utils/detectLanguage
 
 Expected: 8 failures — `Cannot find module './detectLanguage'`
 
-- [ ] **Step 3: Implement detectLanguage.ts**
+- [x] **Step 3: Implement detectLanguage.ts**
 
 Create `frontend/src/utils/detectLanguage.ts`:
 
@@ -116,7 +116,7 @@ export function detectLanguage(prompt: string): string | null {
 
 > Note: LANGUAGES is ordered `[python, typescript, javascript, java, ...]` in `types.ts`. TypeScript and JavaScript are checked before Java, so "JavaScript" matches `javascript` before the `\bJava\b` pattern fires.
 
-- [ ] **Step 4: Run to verify they pass**
+- [x] **Step 4: Run to verify they pass**
 
 ```bash
 cd frontend && npm test -- --run utils/detectLanguage
@@ -124,7 +124,7 @@ cd frontend && npm test -- --run utils/detectLanguage
 
 Expected: 8 passed.
 
-- [ ] **Step 5: Commit**
+- [x] **Step 5: Commit**
 
 ```bash
 git add frontend/src/utils/detectLanguage.ts frontend/src/utils/detectLanguage.test.ts
@@ -139,7 +139,7 @@ git commit -m "feat: add detectLanguage utility with word-boundary regex matchin
 - Create: `frontend/src/hooks/useGeneration.ts`
 - Create: `frontend/src/hooks/useGeneration.test.ts`
 
-- [ ] **Step 1: Write the failing tests**
+- [x] **Step 1: Write the failing tests**
 
 Create `frontend/src/hooks/useGeneration.test.ts`:
 
@@ -237,7 +237,7 @@ describe("useGeneration", () => {
 });
 ```
 
-- [ ] **Step 2: Run to verify they fail**
+- [x] **Step 2: Run to verify they fail**
 
 ```bash
 cd frontend && npm test -- --run hooks/useGeneration
@@ -245,7 +245,7 @@ cd frontend && npm test -- --run hooks/useGeneration
 
 Expected: 4 failures — `Cannot find module './useGeneration'`
 
-- [ ] **Step 3: Implement useGeneration.ts**
+- [x] **Step 3: Implement useGeneration.ts**
 
 Create `frontend/src/hooks/useGeneration.ts`:
 
@@ -319,7 +319,7 @@ export function useGeneration() {
 }
 ```
 
-- [ ] **Step 4: Run to verify they pass**
+- [x] **Step 4: Run to verify they pass**
 
 ```bash
 cd frontend && npm test -- --run hooks/useGeneration
@@ -327,7 +327,7 @@ cd frontend && npm test -- --run hooks/useGeneration
 
 Expected: 4 passed.
 
-- [ ] **Step 5: Commit**
+- [x] **Step 5: Commit**
 
 ```bash
 git add frontend/src/hooks/useGeneration.ts frontend/src/hooks/useGeneration.test.ts
@@ -342,7 +342,7 @@ git commit -m "feat: add useGeneration hook for streaming code generation"
 - Modify: `frontend/src/hooks/useTranslation.ts`
 - Modify: `frontend/src/hooks/useTranslation.test.ts`
 
-- [ ] **Step 1: Write the failing test**
+- [x] **Step 1: Write the failing test**
 
 Add to `frontend/src/hooks/useTranslation.test.ts` (inside the `describe` block, after existing tests):
 
@@ -359,7 +359,7 @@ Add to `frontend/src/hooks/useTranslation.test.ts` (inside the `describe` block,
   });
 ```
 
-- [ ] **Step 2: Run to verify it fails**
+- [x] **Step 2: Run to verify it fails**
 
 ```bash
 cd frontend && npm test -- --run hooks/useTranslation
@@ -367,7 +367,7 @@ cd frontend && npm test -- --run hooks/useTranslation
 
 Expected: 1 failure — the new test fails because `useTranslation` currently calls fetch regardless.
 
-- [ ] **Step 3: Update useTranslation.ts**
+- [x] **Step 3: Update useTranslation.ts**
 
 Replace `frontend/src/hooks/useTranslation.ts`:
 
@@ -477,7 +477,7 @@ export function useTranslation(
 }
 ```
 
-- [ ] **Step 4: Run all useTranslation tests**
+- [x] **Step 4: Run all useTranslation tests**
 
 ```bash
 cd frontend && npm test -- --run hooks/useTranslation
@@ -485,7 +485,7 @@ cd frontend && npm test -- --run hooks/useTranslation
 
 Expected: 4 passed (3 existing + 1 new).
 
-- [ ] **Step 5: Commit**
+- [x] **Step 5: Commit**
 
 ```bash
 git add frontend/src/hooks/useTranslation.ts frontend/src/hooks/useTranslation.test.ts
@@ -501,7 +501,7 @@ git commit -m "feat: gate useTranslation on isGenerating to prevent mid-generati
 - Create: `frontend/src/components/PromptBar.test.tsx`
 - Modify: `frontend/src/App.css`
 
-- [ ] **Step 1: Write the failing tests**
+- [x] **Step 1: Write the failing tests**
 
 Create `frontend/src/components/PromptBar.test.tsx`:
 
@@ -585,7 +585,7 @@ describe("PromptBar", () => {
 });
 ```
 
-- [ ] **Step 2: Run to verify they fail**
+- [x] **Step 2: Run to verify they fail**
 
 ```bash
 cd frontend && npm test -- --run components/PromptBar
@@ -593,7 +593,7 @@ cd frontend && npm test -- --run components/PromptBar
 
 Expected: 10 failures — `Cannot find module './PromptBar'`
 
-- [ ] **Step 3: Implement PromptBar.tsx**
+- [x] **Step 3: Implement PromptBar.tsx**
 
 Create `frontend/src/components/PromptBar.tsx`:
 
@@ -651,7 +651,7 @@ export function PromptBar({
 }
 ```
 
-- [ ] **Step 4: Run to verify they pass**
+- [x] **Step 4: Run to verify they pass**
 
 ```bash
 cd frontend && npm test -- --run components/PromptBar
@@ -659,7 +659,7 @@ cd frontend && npm test -- --run components/PromptBar
 
 Expected: 10 passed.
 
-- [ ] **Step 5: Add PromptBar styles to App.css**
+- [x] **Step 5: Add PromptBar styles to App.css**
 
 Append to the end of `frontend/src/App.css`:
 
@@ -722,7 +722,7 @@ Append to the end of `frontend/src/App.css`:
 }
 ```
 
-- [ ] **Step 6: Commit**
+- [x] **Step 6: Commit**
 
 ```bash
 git add frontend/src/components/PromptBar.tsx frontend/src/components/PromptBar.test.tsx frontend/src/App.css
@@ -737,7 +737,7 @@ git commit -m "feat: add PromptBar component with language detection and dynamic
 - Modify: `backend/main.py`
 - Modify: `backend/tests/test_main.py`
 
-- [ ] **Step 1: Write the failing tests**
+- [x] **Step 1: Write the failing tests**
 
 Append to `backend/tests/test_main.py` (after existing tests):
 
@@ -783,7 +783,7 @@ async def test_generate_ollama_unavailable_streams_error(app):
     assert "error" in response.text.lower()
 ```
 
-- [ ] **Step 2: Run to verify they fail**
+- [x] **Step 2: Run to verify they fail**
 
 ```bash
 cd backend && uv run pytest tests/test_main.py::test_generate_empty_prompt_returns_400 tests/test_main.py::test_generate_missing_source_lang_returns_422 tests/test_main.py::test_generate_ollama_unavailable_streams_error -v
@@ -791,7 +791,7 @@ cd backend && uv run pytest tests/test_main.py::test_generate_empty_prompt_retur
 
 Expected: 3 failures — `404 Not Found` (endpoint does not exist yet).
 
-- [ ] **Step 3: Add /generate to main.py**
+- [x] **Step 3: Add /generate to main.py**
 
 Add after the `TranslateRequest` class and before `_log_metrics` in `backend/main.py`:
 
@@ -845,7 +845,7 @@ async def generate(request: GenerateRequest):
     return StreamingResponse(stream_from_ollama(), media_type="text/event-stream")
 ```
 
-- [ ] **Step 4: Run all backend tests**
+- [x] **Step 4: Run all backend tests**
 
 ```bash
 cd backend && uv run pytest tests/ -v
@@ -853,7 +853,7 @@ cd backend && uv run pytest tests/ -v
 
 Expected: all existing tests + 3 new = **11 passed** (or 9 if translation cache plan hasn't been implemented yet — count will vary).
 
-- [ ] **Step 5: Commit**
+- [x] **Step 5: Commit**
 
 ```bash
 git add backend/main.py backend/tests/test_main.py
@@ -869,7 +869,7 @@ git commit -m "feat: add POST /generate endpoint for LLM code generation streami
 
 > This task has no unit test (App.tsx is the integration point). Verify manually by running the dev server.
 
-- [ ] **Step 1: Replace App.tsx**
+- [x] **Step 1: Replace App.tsx**
 
 Replace `frontend/src/App.tsx`:
 
@@ -955,7 +955,7 @@ function App() {
 export default App;
 ```
 
-- [ ] **Step 2: Run full frontend test suite**
+- [x] **Step 2: Run full frontend test suite**
 
 ```bash
 cd frontend && npm test -- --run
@@ -963,7 +963,7 @@ cd frontend && npm test -- --run
 
 Expected: all tests pass.
 
-- [ ] **Step 3: Start dev servers and verify manually**
+- [x] **Step 3: Start dev servers and verify manually**
 
 In one terminal:
 ```bash
@@ -983,7 +983,7 @@ Open `http://localhost:5173` and verify:
 5. After generation, translation automatically streams into the right editor
 6. Source language selector updates to "Java" when Java is detected
 
-- [ ] **Step 4: Commit**
+- [x] **Step 4: Commit**
 
 ```bash
 git add frontend/src/App.tsx

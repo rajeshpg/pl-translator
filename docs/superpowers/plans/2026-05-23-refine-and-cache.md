@@ -1,6 +1,6 @@
 # Refine Capability + Translation Cache Implementation Plan
 
-> **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
+> **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [x]`) syntax for tracking.
 
 **Goal:** Add a single-pass "Refine" mode to the prompt bar (context-aware: shows "Refine →" when source editor has code) and an exact-hash translation cache using ChromaDB.
 
@@ -33,7 +33,7 @@
 **Files:**
 - Modify: `backend/pyproject.toml`
 
-- [ ] **Step 1: Install chromadb via uv**
+- [x] **Step 1: Install chromadb via uv**
 
 ```bash
 cd /path/to/pl-translator/backend
@@ -43,7 +43,7 @@ uv add chromadb
 
 Expected: pyproject.toml now lists `chromadb` under `dependencies`. The install may take ~60s (chromadb has many deps).
 
-- [ ] **Step 2: Verify import works**
+- [x] **Step 2: Verify import works**
 
 ```bash
 python -c "import chromadb; print(chromadb.__version__)"
@@ -51,7 +51,7 @@ python -c "import chromadb; print(chromadb.__version__)"
 
 Expected: version string printed, no error.
 
-- [ ] **Step 3: Commit**
+- [x] **Step 3: Commit**
 
 ```bash
 cd ..
@@ -67,7 +67,7 @@ git commit -m "chore: add chromadb dependency"
 - Create: `backend/tests/test_cache.py`
 - Create: `backend/cache.py`
 
-- [ ] **Step 1: Write the failing tests**
+- [x] **Step 1: Write the failing tests**
 
 Create `backend/tests/test_cache.py`:
 
@@ -123,7 +123,7 @@ def test_multiple_entries_independent():
     assert cache.get("python", "java", "def foo(): pass") == "void foo() {}"
 ```
 
-- [ ] **Step 2: Run tests to verify they fail**
+- [x] **Step 2: Run tests to verify they fail**
 
 ```bash
 cd backend
@@ -132,7 +132,7 @@ python -m pytest tests/test_cache.py -v
 
 Expected: `ImportError: No module named 'cache'`
 
-- [ ] **Step 3: Write the implementation**
+- [x] **Step 3: Write the implementation**
 
 Create `backend/cache.py`:
 
@@ -169,7 +169,7 @@ class TranslationCache:
         )
 ```
 
-- [ ] **Step 4: Run tests to verify they pass**
+- [x] **Step 4: Run tests to verify they pass**
 
 ```bash
 python -m pytest tests/test_cache.py -v
@@ -177,7 +177,7 @@ python -m pytest tests/test_cache.py -v
 
 Expected: 7 tests PASSED.
 
-- [ ] **Step 5: Commit**
+- [x] **Step 5: Commit**
 
 ```bash
 cd ..
@@ -192,7 +192,7 @@ git commit -m "feat: add TranslationCache with exact-hash ChromaDB backend"
 **Files:**
 - Modify: `backend/main.py`
 
-- [ ] **Step 1: Add cache init and imports to main.py**
+- [x] **Step 1: Add cache init and imports to main.py**
 
 At the top of `backend/main.py`, add `os` to the existing imports and add the cache import:
 
@@ -211,7 +211,7 @@ _cache = TranslationCache(
 )
 ```
 
-- [ ] **Step 2: Replace the /translate endpoint**
+- [x] **Step 2: Replace the /translate endpoint**
 
 Replace the entire existing `/translate` endpoint with this version that adds a cache check before streaming and stores the result on miss:
 
@@ -273,7 +273,7 @@ async def translate(request: TranslateRequest):
     return StreamingResponse(stream_from_ollama(), media_type="text/event-stream")
 ```
 
-- [ ] **Step 3: Run existing tests to verify nothing broke**
+- [x] **Step 3: Run existing tests to verify nothing broke**
 
 ```bash
 cd backend
@@ -282,7 +282,7 @@ python -m pytest tests/ -v
 
 Expected: All existing tests PASS (cache tests + agent tests).
 
-- [ ] **Step 4: Smoke test the cache manually**
+- [x] **Step 4: Smoke test the cache manually**
 
 Start the backend: `PYTHONUNBUFFERED=1 uvicorn main:app --port 8080 --reload --app-dir backend`
 
@@ -301,7 +301,7 @@ curl -s -X POST http://localhost:8080/translate \
   | grep '"cached":true' && echo "cache hit confirmed"
 ```
 
-- [ ] **Step 5: Commit**
+- [x] **Step 5: Commit**
 
 ```bash
 cd ..
@@ -317,7 +317,7 @@ git commit -m "feat: wire TranslationCache into /translate endpoint"
 - Modify: `backend/agent.py`
 - Modify: `backend/tests/test_agent.py`
 
-- [ ] **Step 1: Write the failing tests**
+- [x] **Step 1: Write the failing tests**
 
 Add to `backend/tests/test_agent.py` (at the top, update the import):
 
@@ -400,7 +400,7 @@ async def test_refine_code_http_error_propagates():
             await refine_code("def foo(): pass", "fix it", "python")
 ```
 
-- [ ] **Step 2: Run tests to verify they fail**
+- [x] **Step 2: Run tests to verify they fail**
 
 ```bash
 cd backend
@@ -409,7 +409,7 @@ python -m pytest tests/test_agent.py::test_refine_code_returns_refined_code -v
 
 Expected: `ImportError: cannot import name 'refine_code' from 'agent'`
 
-- [ ] **Step 3: Add refine_code to agent.py**
+- [x] **Step 3: Add refine_code to agent.py**
 
 Add this constant and function to `backend/agent.py` after the `_REVIEWER_SYSTEM` constant:
 
@@ -462,7 +462,7 @@ async def refine_code(code: str, prompt: str, source_lang: str) -> str:
         return _strip_fences(full_response)
 ```
 
-- [ ] **Step 4: Run all agent tests**
+- [x] **Step 4: Run all agent tests**
 
 ```bash
 python -m pytest tests/test_agent.py -v
@@ -470,7 +470,7 @@ python -m pytest tests/test_agent.py -v
 
 Expected: All tests PASS (existing + 4 new refine tests).
 
-- [ ] **Step 5: Commit**
+- [x] **Step 5: Commit**
 
 ```bash
 cd ..
@@ -485,7 +485,7 @@ git commit -m "feat: add refine_code single-pass function to agent"
 **Files:**
 - Modify: `backend/main.py`
 
-- [ ] **Step 1: Update the import from agent**
+- [x] **Step 1: Update the import from agent**
 
 In `backend/main.py`, change:
 
@@ -499,7 +499,7 @@ to:
 from agent import generate_code, review_code, refine_code
 ```
 
-- [ ] **Step 2: Add RefineRequest model and /refine endpoint**
+- [x] **Step 2: Add RefineRequest model and /refine endpoint**
 
 After the `GenerateRequest` class in `backend/main.py`, add:
 
@@ -532,7 +532,7 @@ async def refine(request: RefineRequest):
     return StreamingResponse(_stream(), media_type="text/event-stream")
 ```
 
-- [ ] **Step 3: Run all backend tests**
+- [x] **Step 3: Run all backend tests**
 
 ```bash
 cd backend
@@ -541,7 +541,7 @@ python -m pytest tests/ -v
 
 Expected: All tests PASS.
 
-- [ ] **Step 4: Commit**
+- [x] **Step 4: Commit**
 
 ```bash
 cd ..
@@ -557,7 +557,7 @@ git commit -m "feat: add /refine endpoint (single-pass, SSE stream)"
 - Modify: `frontend/src/hooks/useGeneration.ts`
 - Modify: `frontend/src/hooks/useGeneration.test.ts`
 
-- [ ] **Step 1: Write the failing tests**
+- [x] **Step 1: Write the failing tests**
 
 Add these tests to `frontend/src/hooks/useGeneration.test.ts` inside the `describe("useGeneration")` block:
 
@@ -640,7 +640,7 @@ Add these tests to `frontend/src/hooks/useGeneration.test.ts` inside the `descri
   });
 ```
 
-- [ ] **Step 2: Run tests to verify they fail**
+- [x] **Step 2: Run tests to verify they fail**
 
 ```bash
 cd frontend
@@ -649,7 +649,7 @@ npm test -- --run src/hooks/useGeneration.test.ts 2>&1 | tail -20
 
 Expected: `TypeError: result.current.refine is not a function`
 
-- [ ] **Step 3: Add refine() to useGeneration.ts**
+- [x] **Step 3: Add refine() to useGeneration.ts**
 
 In `frontend/src/hooks/useGeneration.ts`, add the `refine` function after the `generate` function definition (before the `return` statement):
 
@@ -725,7 +725,7 @@ Update the return statement to include `refine`:
   return { generate, refine, output, isGenerating, error, iterationCount, issues };
 ```
 
-- [ ] **Step 4: Run tests to verify they pass**
+- [x] **Step 4: Run tests to verify they pass**
 
 ```bash
 npm test -- --run src/hooks/useGeneration.test.ts 2>&1 | tail -20
@@ -733,7 +733,7 @@ npm test -- --run src/hooks/useGeneration.test.ts 2>&1 | tail -20
 
 Expected: All tests PASS (existing + 3 new refine tests).
 
-- [ ] **Step 5: Commit**
+- [x] **Step 5: Commit**
 
 ```bash
 cd ..
@@ -749,7 +749,7 @@ git commit -m "feat: add refine() method to useGeneration hook"
 - Modify: `frontend/src/components/PromptBar.tsx`
 - Modify: `frontend/src/components/PromptBar.test.tsx`
 
-- [ ] **Step 1: Write the failing tests**
+- [x] **Step 1: Write the failing tests**
 
 In `frontend/src/components/PromptBar.test.tsx`, update `defaultProps` to include `hasSourceCode: false`:
 
@@ -790,7 +790,7 @@ Add these tests inside the `describe("PromptBar")` block:
   });
 ```
 
-- [ ] **Step 2: Run tests to verify they fail**
+- [x] **Step 2: Run tests to verify they fail**
 
 ```bash
 cd frontend
@@ -799,7 +799,7 @@ npm test -- --run src/components/PromptBar.test.tsx 2>&1 | tail -20
 
 Expected: TypeScript error — `hasSourceCode` not in `PromptBarProps`.
 
-- [ ] **Step 3: Update PromptBar.tsx**
+- [x] **Step 3: Update PromptBar.tsx**
 
 Replace the entire contents of `frontend/src/components/PromptBar.tsx` with:
 
@@ -878,7 +878,7 @@ export function PromptBar({
 }
 ```
 
-- [ ] **Step 4: Run all frontend tests**
+- [x] **Step 4: Run all frontend tests**
 
 ```bash
 npm test -- --run src/components/PromptBar.test.tsx 2>&1 | tail -20
@@ -886,7 +886,7 @@ npm test -- --run src/components/PromptBar.test.tsx 2>&1 | tail -20
 
 Expected: All tests PASS (existing + 4 new hasSourceCode tests).
 
-- [ ] **Step 5: Commit**
+- [x] **Step 5: Commit**
 
 ```bash
 cd ..
@@ -901,7 +901,7 @@ git commit -m "feat: add hasSourceCode prop to PromptBar, show 'Refine →' labe
 **Files:**
 - Modify: `frontend/src/App.tsx`
 
-- [ ] **Step 1: Update App.tsx**
+- [x] **Step 1: Update App.tsx**
 
 Replace the entire contents of `frontend/src/App.tsx` with:
 
@@ -993,7 +993,7 @@ function App() {
 export default App;
 ```
 
-- [ ] **Step 2: Run full frontend test suite**
+- [x] **Step 2: Run full frontend test suite**
 
 ```bash
 cd frontend
@@ -1002,7 +1002,7 @@ npm test -- --run 2>&1 | tail -30
 
 Expected: All tests PASS. TypeScript should also pass (no type errors).
 
-- [ ] **Step 3: Run TypeScript check**
+- [x] **Step 3: Run TypeScript check**
 
 ```bash
 npx tsc --noEmit
@@ -1010,7 +1010,7 @@ npx tsc --noEmit
 
 Expected: No errors.
 
-- [ ] **Step 4: Start both servers and do a manual end-to-end check**
+- [x] **Step 4: Start both servers and do a manual end-to-end check**
 
 Terminal 1 (backend):
 ```bash
@@ -1029,7 +1029,7 @@ Open http://localhost:5173 and verify:
 4. Press Enter → source editor updates with refined code, translation auto-fires
 5. Translate the same code twice → second time "Cached" badge appears in output panel
 
-- [ ] **Step 5: Commit**
+- [x] **Step 5: Commit**
 
 ```bash
 cd ..

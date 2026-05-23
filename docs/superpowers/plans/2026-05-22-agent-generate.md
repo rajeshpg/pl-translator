@@ -1,6 +1,6 @@
 # Agent-Based Code Generation — Implementation Plan
 
-> **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
+> **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [x]`) syntax for tracking.
 
 **Goal:** Replace the single-pass `/generate` endpoint with an agentic loop at `/agent/generate` that runs Generator + Reviewer roles (same model, distinct prompts) for up to 3 iterations, streaming SSE progress events to the frontend.
 
@@ -32,7 +32,7 @@
 - Create: `backend/agent.py`
 - Create: `backend/tests/test_agent.py`
 
-- [ ] **Step 1: Write the failing test**
+- [x] **Step 1: Write the failing test**
 
 Create `backend/tests/test_agent.py`:
 
@@ -118,7 +118,7 @@ async def test_generate_code_subsequent_iteration_includes_issues_and_previous_c
     assert "def fib(): ..." in captured["prompt"]
 ```
 
-- [ ] **Step 2: Run test to verify it fails**
+- [x] **Step 2: Run test to verify it fails**
 
 ```bash
 cd backend && uv run pytest tests/test_agent.py -v
@@ -126,7 +126,7 @@ cd backend && uv run pytest tests/test_agent.py -v
 
 Expected: `ModuleNotFoundError: No module named 'agent'`
 
-- [ ] **Step 3: Create `backend/agent.py` with `generate_code`**
+- [x] **Step 3: Create `backend/agent.py` with `generate_code`**
 
 ```python
 import json
@@ -183,7 +183,7 @@ async def generate_code(
     return full_code
 ```
 
-- [ ] **Step 4: Run tests to verify they pass**
+- [x] **Step 4: Run tests to verify they pass**
 
 ```bash
 cd backend && uv run pytest tests/test_agent.py::test_generate_code_returns_accumulated_response tests/test_agent.py::test_generate_code_first_iteration_uses_simple_prompt tests/test_agent.py::test_generate_code_subsequent_iteration_includes_issues_and_previous_code -v
@@ -199,7 +199,7 @@ Expected: 3 PASSED
 - Modify: `backend/agent.py`
 - Modify: `backend/tests/test_agent.py`
 
-- [ ] **Step 1: Write the failing tests**
+- [x] **Step 1: Write the failing tests**
 
 Append to `backend/tests/test_agent.py`:
 
@@ -260,7 +260,7 @@ async def test_review_code_ollama_unavailable_returns_ok_true():
     assert result == {"ok": True, "issues": []}
 ```
 
-- [ ] **Step 2: Run to verify new tests fail**
+- [x] **Step 2: Run to verify new tests fail**
 
 ```bash
 cd backend && uv run pytest tests/test_agent.py -v
@@ -268,7 +268,7 @@ cd backend && uv run pytest tests/test_agent.py -v
 
 Expected: The 3 `review_code` tests fail with `ImportError` or `AttributeError` (function not defined yet).
 
-- [ ] **Step 3: Add `review_code` to `backend/agent.py`**
+- [x] **Step 3: Add `review_code` to `backend/agent.py`**
 
 Append after `generate_code`:
 
@@ -305,7 +305,7 @@ async def review_code(
         return {"ok": False, "issues": ["reviewer parse error"]}
 ```
 
-- [ ] **Step 4: Run all agent tests to verify they pass**
+- [x] **Step 4: Run all agent tests to verify they pass**
 
 ```bash
 cd backend && uv run pytest tests/test_agent.py -v
@@ -313,7 +313,7 @@ cd backend && uv run pytest tests/test_agent.py -v
 
 Expected: 8 PASSED
 
-- [ ] **Step 5: Commit**
+- [x] **Step 5: Commit**
 
 ```bash
 git add backend/agent.py backend/tests/test_agent.py
@@ -328,7 +328,7 @@ git commit -m "feat: add generate_code and review_code agent functions"
 - Modify: `backend/main.py`
 - Modify: `backend/tests/test_main.py`
 
-- [ ] **Step 1: Write the failing tests**
+- [x] **Step 1: Write the failing tests**
 
 Append to `backend/tests/test_main.py`:
 
@@ -432,7 +432,7 @@ async def test_agent_generate_streams_error_when_generator_raises(app):
     assert "refused" in error_events[0]["error"]
 ```
 
-- [ ] **Step 2: Run to verify tests fail**
+- [x] **Step 2: Run to verify tests fail**
 
 ```bash
 cd backend && uv run pytest tests/test_main.py::test_agent_generate_empty_prompt_returns_400 tests/test_main.py::test_agent_generate_missing_source_lang_returns_422 tests/test_main.py::test_agent_generate_streams_iteration_and_done_on_first_ok -v
@@ -440,7 +440,7 @@ cd backend && uv run pytest tests/test_main.py::test_agent_generate_empty_prompt
 
 Expected: 3 FAILED — `404 Not Found` (endpoint doesn't exist yet)
 
-- [ ] **Step 3: Add the endpoint to `backend/main.py`**
+- [x] **Step 3: Add the endpoint to `backend/main.py`**
 
 Add after the existing imports:
 
@@ -489,7 +489,7 @@ async def agent_generate(request: GenerateRequest):
     return StreamingResponse(_stream(), media_type="text/event-stream")
 ```
 
-- [ ] **Step 4: Run all backend tests to verify they pass**
+- [x] **Step 4: Run all backend tests to verify they pass**
 
 ```bash
 cd backend && uv run pytest tests/ -v
@@ -497,7 +497,7 @@ cd backend && uv run pytest tests/ -v
 
 Expected: all tests PASSED (including the 5 new ones)
 
-- [ ] **Step 5: Commit**
+- [x] **Step 5: Commit**
 
 ```bash
 git add backend/main.py backend/tests/test_main.py
@@ -512,7 +512,7 @@ git commit -m "feat: add /agent/generate endpoint with generator-reviewer loop"
 - Modify: `frontend/src/hooks/useGeneration.ts`
 - Modify: `frontend/src/hooks/useGeneration.test.ts`
 
-- [ ] **Step 1: Update the test file**
+- [x] **Step 1: Update the test file**
 
 Replace the contents of `frontend/src/hooks/useGeneration.test.ts` with:
 
@@ -689,7 +689,7 @@ describe("useGeneration", () => {
 });
 ```
 
-- [ ] **Step 2: Run tests to verify new tests fail**
+- [x] **Step 2: Run tests to verify new tests fail**
 
 ```bash
 cd frontend && source ~/.nvm/nvm.sh && nvm use system && npm test
@@ -697,7 +697,7 @@ cd frontend && source ~/.nvm/nvm.sh && nvm use system && npm test
 
 Expected: Several tests FAIL — the new tests expect `/api/agent/generate` and `data.event` parsing, but hook still uses old format.
 
-- [ ] **Step 3: Replace `frontend/src/hooks/useGeneration.ts`**
+- [x] **Step 3: Replace `frontend/src/hooks/useGeneration.ts`**
 
 ```typescript
 import { useState, useRef } from "react";
@@ -780,7 +780,7 @@ export function useGeneration() {
 }
 ```
 
-- [ ] **Step 4: Run tests to verify all pass**
+- [x] **Step 4: Run tests to verify all pass**
 
 ```bash
 cd frontend && source ~/.nvm/nvm.sh && nvm use system && npm test
@@ -788,7 +788,7 @@ cd frontend && source ~/.nvm/nvm.sh && nvm use system && npm test
 
 Expected: all tests PASSED
 
-- [ ] **Step 5: Commit**
+- [x] **Step 5: Commit**
 
 ```bash
 git add frontend/src/hooks/useGeneration.ts frontend/src/hooks/useGeneration.test.ts
@@ -803,7 +803,7 @@ git commit -m "feat: update useGeneration to parse agent SSE events and track it
 - Modify: `frontend/src/components/PromptBar.tsx`
 - Modify: `frontend/src/components/PromptBar.test.tsx`
 
-- [ ] **Step 1: Write the failing tests**
+- [x] **Step 1: Write the failing tests**
 
 In `frontend/src/components/PromptBar.test.tsx`, update `defaultProps` and add new tests:
 
@@ -859,7 +859,7 @@ Append after the existing tests inside `describe("PromptBar", () => { ... })`:
   });
 ```
 
-- [ ] **Step 2: Run to verify new tests fail**
+- [x] **Step 2: Run to verify new tests fail**
 
 ```bash
 cd frontend && source ~/.nvm/nvm.sh && nvm use system && npm test
@@ -867,7 +867,7 @@ cd frontend && source ~/.nvm/nvm.sh && nvm use system && npm test
 
 Expected: TypeScript error — `iterationCount` not in `PromptBarProps`, and `querySelector(".prompt-progress")` returns null
 
-- [ ] **Step 3: Update `frontend/src/components/PromptBar.tsx`**
+- [x] **Step 3: Update `frontend/src/components/PromptBar.tsx`**
 
 ```tsx
 import { LANGUAGES } from "../types";
@@ -936,7 +936,7 @@ export function PromptBar({
 }
 ```
 
-- [ ] **Step 4: Run all frontend tests to verify they pass**
+- [x] **Step 4: Run all frontend tests to verify they pass**
 
 ```bash
 cd frontend && source ~/.nvm/nvm.sh && nvm use system && npm test
@@ -944,7 +944,7 @@ cd frontend && source ~/.nvm/nvm.sh && nvm use system && npm test
 
 Expected: all tests PASSED
 
-- [ ] **Step 5: Commit**
+- [x] **Step 5: Commit**
 
 ```bash
 git add frontend/src/components/PromptBar.tsx frontend/src/components/PromptBar.test.tsx
@@ -958,7 +958,7 @@ git commit -m "feat: add iteration progress label to PromptBar"
 **Files:**
 - Modify: `frontend/src/App.tsx`
 
-- [ ] **Step 1: Update the `useGeneration` destructure to include `iterationCount`**
+- [x] **Step 1: Update the `useGeneration` destructure to include `iterationCount`**
 
 In `frontend/src/App.tsx`, change line 15:
 
@@ -970,7 +970,7 @@ const { generate, output: generatedCode, isGenerating, error: genError } = useGe
 const { generate, output: generatedCode, isGenerating, error: genError, iterationCount } = useGeneration();
 ```
 
-- [ ] **Step 2: Pass `iterationCount` to `PromptBar`**
+- [x] **Step 2: Pass `iterationCount` to `PromptBar`**
 
 In `frontend/src/App.tsx`, update the `PromptBar` JSX (around line 44):
 
@@ -995,7 +995,7 @@ In `frontend/src/App.tsx`, update the `PromptBar` JSX (around line 44):
 />
 ```
 
-- [ ] **Step 3: Run all tests to verify nothing regressed**
+- [x] **Step 3: Run all tests to verify nothing regressed**
 
 ```bash
 cd frontend && source ~/.nvm/nvm.sh && nvm use system && npm test
@@ -1009,7 +1009,7 @@ cd backend && uv run pytest tests/ -v
 
 Expected: all tests PASSED
 
-- [ ] **Step 4: Commit**
+- [x] **Step 4: Commit**
 
 ```bash
 git add frontend/src/App.tsx

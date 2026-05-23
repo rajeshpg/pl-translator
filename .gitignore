@@ -21,3 +21,8 @@ frontend/dist/
 # Misc
 .DS_Store
 .env
+
+# Claude Code / tooling local state
+.claude/settings.local.json
+.playwright-mcp/
+.superpowers/
