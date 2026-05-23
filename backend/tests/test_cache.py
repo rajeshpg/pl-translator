@@ -41,6 +41,13 @@ def test_duplicate_set_does_not_raise():
     assert cache.get("python", "typescript", "def foo(): pass") == "function foo(): void {}"
 
 
+def test_set_overwrites_existing_translation():
+    cache = TranslationCache()
+    cache.set("python", "typescript", "def foo(): pass", "function foo(): void {}")
+    cache.set("python", "typescript", "def foo(): pass", "function foo() {}")
+    assert cache.get("python", "typescript", "def foo(): pass") == "function foo() {}"
+
+
 def test_multiple_entries_independent():
     cache = TranslationCache()
     cache.set("python", "typescript", "def foo(): pass", "function foo(): void {}")

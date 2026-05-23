@@ -12,7 +12,7 @@ class TranslationCache:
 
     def _key(self, source_lang: str, target_lang: str, code: str) -> str:
         return hashlib.sha256(
-            f"{source_lang}:{target_lang}:{code}".encode()
+            f"{source_lang}\x00{target_lang}\x00{code}".encode()
         ).hexdigest()
 
     def get(self, source_lang: str, target_lang: str, code: str) -> str | None:
