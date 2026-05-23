@@ -37,12 +37,22 @@ async def test_generate_code_first_iteration_uses_simple_prompt():
 
 
 @pytest.mark.asyncio
-async def test_generate_code_subsequent_iteration_includes_issues_and_previous_code():
+async def test_generate_code_retry_issues_appear_in_final_user_message():
     llm = MockOllamaClient(chat_response=json.dumps({"code": "def fib(): pass"}))
     await generate_code(llm, "fibonacci", "python", "def fib(): ...", ["missing return"])
     user_message = llm.last_chat_messages[-1]["content"]
     assert "missing return" in user_message
-    assert "def fib(): ..." in user_message
+    assert "def fib(): ..." not in user_message
+
+
+@pytest.mark.asyncio
+async def test_generate_code_retry_uses_assistant_role_for_previous_code():
+    llm = MockOllamaClient(chat_response=json.dumps({"code": "def fib(): pass"}))
+    await generate_code(llm, "fibonacci", "python", "def fib(): ...", ["missing return"])
+    roles = [m["role"] for m in llm.last_chat_messages]
+    assert "assistant" in roles
+    assistant_msg = next(m for m in llm.last_chat_messages if m["role"] == "assistant")
+    assert "def fib(): ..." in assistant_msg["content"]
 
 
 @pytest.mark.asyncio

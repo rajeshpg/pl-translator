@@ -1,6 +1,6 @@
 # Backend OOP Refactor Implementation Plan
 
-> **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
+> **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [x]`) syntax for tracking.
 
 **Goal:** Eliminate 5× duplicated HTTP boilerplate by extracting `OllamaClient`, lift the agentic loop out of the route handler into `GenerationService`, and centralize scattered config into one `Settings` dataclass.
 
@@ -37,7 +37,7 @@
 - Modify: `backend/main.py` (lines 12–15 and 26–27 — remove env-var reads and duplicate constants)
 - `backend/cache.py` — no change needed (caller updated in main.py)
 
-- [ ] **Step 1: Write failing tests for Settings**
+- [x] **Step 1: Write failing tests for Settings**
 
 Create `backend/tests/test_config.py`:
 
@@ -81,7 +81,7 @@ def test_settings_is_immutable():
         s.ollama_url = "something else"
 ```
 
-- [ ] **Step 2: Run tests to verify they fail**
+- [x] **Step 2: Run tests to verify they fail**
 
 ```bash
 cd backend && uv run pytest tests/test_config.py -v
@@ -89,7 +89,7 @@ cd backend && uv run pytest tests/test_config.py -v
 
 Expected: `ModuleNotFoundError: No module named 'config'`
 
-- [ ] **Step 3: Create `backend/config.py`**
+- [x] **Step 3: Create `backend/config.py`**
 
 ```python
 import os
@@ -119,7 +119,7 @@ def load_settings() -> Settings:
     )
 ```
 
-- [ ] **Step 4: Run tests to verify they pass**
+- [x] **Step 4: Run tests to verify they pass**
 
 ```bash
 cd backend && uv run pytest tests/test_config.py -v
@@ -127,7 +127,7 @@ cd backend && uv run pytest tests/test_config.py -v
 
 Expected: 3 PASSED
 
-- [ ] **Step 5: Update `backend/main.py` to use Settings**
+- [x] **Step 5: Update `backend/main.py` to use Settings**
 
 Replace the top of `main.py` (imports + module-level setup) so it reads:
 
@@ -172,7 +172,7 @@ Remove the old standalone lines:
 
 Note: `OLLAMA_URL` and `MODEL` local aliases are kept temporarily so nothing else breaks. They'll be removed in Task 2.
 
-- [ ] **Step 6: Run full test suite to verify nothing regressed**
+- [x] **Step 6: Run full test suite to verify nothing regressed**
 
 ```bash
 cd backend && uv run pytest -v
@@ -180,7 +180,7 @@ cd backend && uv run pytest -v
 
 Expected: all existing tests PASS
 
-- [ ] **Step 7: Commit**
+- [x] **Step 7: Commit**
 
 ```bash
 cd backend && git add config.py tests/test_config.py main.py
@@ -199,7 +199,7 @@ git commit -m "feat(backend): centralize config into Settings dataclass"
 - Modify: `backend/tests/test_agent.py` — replace httpx patches with `MockOllamaClient`
 - Modify: `backend/main.py` — instantiate `OllamaClient`; use it in `/generate` and `/translate`
 
-- [ ] **Step 1: Write failing tests for OllamaClient**
+- [x] **Step 1: Write failing tests for OllamaClient**
 
 Create `backend/tests/test_ollama_client.py`:
 
@@ -327,7 +327,7 @@ async def test_chat_raises_on_connect_error():
             await client.chat([{"role": "user", "content": "test"}])
 ```
 
-- [ ] **Step 2: Run tests to verify they fail**
+- [x] **Step 2: Run tests to verify they fail**
 
 ```bash
 cd backend && uv run pytest tests/test_ollama_client.py -v
@@ -335,7 +335,7 @@ cd backend && uv run pytest tests/test_ollama_client.py -v
 
 Expected: `ModuleNotFoundError: No module named 'llm'`
 
-- [ ] **Step 3: Create `backend/llm/__init__.py` and `backend/llm/client.py`**
+- [x] **Step 3: Create `backend/llm/__init__.py` and `backend/llm/client.py`**
 
 `backend/llm/__init__.py` — empty file.
 
@@ -423,7 +423,7 @@ class OllamaClient:
         return full
 ```
 
-- [ ] **Step 4: Run OllamaClient tests to verify they pass**
+- [x] **Step 4: Run OllamaClient tests to verify they pass**
 
 ```bash
 cd backend && uv run pytest tests/test_ollama_client.py -v
@@ -431,7 +431,7 @@ cd backend && uv run pytest tests/test_ollama_client.py -v
 
 Expected: 6 PASSED
 
-- [ ] **Step 5: Refactor `backend/agent.py` — inject OllamaClient, remove duplicate constants**
+- [x] **Step 5: Refactor `backend/agent.py` — inject OllamaClient, remove duplicate constants**
 
 Replace the entire `backend/agent.py` with:
 
@@ -540,7 +540,7 @@ async def review_code(llm: OllamaClient, code: str, source_lang: str) -> dict:
         return {"ok": False, "issues": ["reviewer parse error"]}
 ```
 
-- [ ] **Step 6: Replace `backend/tests/test_agent.py` to use MockOllamaClient**
+- [x] **Step 6: Replace `backend/tests/test_agent.py` to use MockOllamaClient**
 
 Replace the entire file:
 
@@ -693,7 +693,7 @@ async def test_review_code_http_status_error_returns_ok_true():
     assert result == {"ok": True, "issues": []}
 ```
 
-- [ ] **Step 7: Run agent tests to verify they pass**
+- [x] **Step 7: Run agent tests to verify they pass**
 
 ```bash
 cd backend && uv run pytest tests/test_agent.py -v
@@ -701,7 +701,7 @@ cd backend && uv run pytest tests/test_agent.py -v
 
 Expected: all PASSED
 
-- [ ] **Step 8: Update `backend/main.py` to use OllamaClient**
+- [x] **Step 8: Update `backend/main.py` to use OllamaClient**
 
 The final `main.py` after this step (full file):
 
@@ -896,7 +896,7 @@ async def translate(request: TranslateRequest):
     return StreamingResponse(_stream(), media_type="text/event-stream")
 ```
 
-- [ ] **Step 9: Update `backend/tests/test_main.py` — patch at OllamaClient level**
+- [x] **Step 9: Update `backend/tests/test_main.py` — patch at OllamaClient level**
 
 Replace the entire file:
 
@@ -1125,7 +1125,7 @@ async def test_refine_streams_done_event(app):
     assert len([e for e in events if e.get("event") == "iteration"]) == 0
 ```
 
-- [ ] **Step 10: Run full test suite**
+- [x] **Step 10: Run full test suite**
 
 ```bash
 cd backend && uv run pytest -v
@@ -1133,7 +1133,7 @@ cd backend && uv run pytest -v
 
 Expected: all PASSED. No httpx patches on the internals remain in `test_agent.py`.
 
-- [ ] **Step 11: Commit**
+- [x] **Step 11: Commit**
 
 ```bash
 cd backend && git add llm/__init__.py llm/client.py agent.py tests/test_ollama_client.py tests/test_agent.py tests/test_main.py main.py
@@ -1150,7 +1150,7 @@ git commit -m "feat(backend): extract OllamaClient — eliminate 5x duplicated H
 - Create: `backend/tests/test_generation_service.py`
 - Modify: `backend/main.py` — `/agent/generate` delegates to `GenerationService`
 
-- [ ] **Step 1: Write failing tests for GenerationService**
+- [x] **Step 1: Write failing tests for GenerationService**
 
 Create `backend/tests/test_generation_service.py`:
 
@@ -1280,7 +1280,7 @@ async def test_generate_respects_max_iterations_setting():
     assert len(iterations) == 2
 ```
 
-- [ ] **Step 2: Run tests to verify they fail**
+- [x] **Step 2: Run tests to verify they fail**
 
 ```bash
 cd backend && uv run pytest tests/test_generation_service.py -v
@@ -1288,7 +1288,7 @@ cd backend && uv run pytest tests/test_generation_service.py -v
 
 Expected: `ModuleNotFoundError: No module named 'services'`
 
-- [ ] **Step 3: Create `backend/services/__init__.py` and `backend/services/generation.py`**
+- [x] **Step 3: Create `backend/services/__init__.py` and `backend/services/generation.py`**
 
 `backend/services/__init__.py` — empty file.
 
@@ -1339,7 +1339,7 @@ class GenerationService:
                 yield {"event": "done", "code": code, "iterations": n, "warnings": ["max iterations reached"]}
 ```
 
-- [ ] **Step 4: Run GenerationService tests to verify they pass**
+- [x] **Step 4: Run GenerationService tests to verify they pass**
 
 ```bash
 cd backend && uv run pytest tests/test_generation_service.py -v
@@ -1347,7 +1347,7 @@ cd backend && uv run pytest tests/test_generation_service.py -v
 
 Expected: 5 PASSED
 
-- [ ] **Step 5: Wire GenerationService into `backend/main.py`**
+- [x] **Step 5: Wire GenerationService into `backend/main.py`**
 
 Add the import and instance near the top (after `_llm = OllamaClient(_settings)`):
 
@@ -1388,7 +1388,7 @@ from llm.client import OllamaClient
 from services.generation import GenerationService
 ```
 
-- [ ] **Step 6: Update `backend/tests/test_main.py` — patch agent/generate at GenerationService level**
+- [x] **Step 6: Update `backend/tests/test_main.py` — patch agent/generate at GenerationService level**
 
 The agent/generate tests currently patch `agent.generate_code` and `agent.review_code`. They continue to work correctly because `GenerationService` calls those same functions. No change needed — run the suite to confirm.
 
@@ -1398,7 +1398,7 @@ cd backend && uv run pytest -v
 
 Expected: all PASSED
 
-- [ ] **Step 7: Commit**
+- [x] **Step 7: Commit**
 
 ```bash
 cd backend && git add services/__init__.py services/generation.py tests/test_generation_service.py main.py

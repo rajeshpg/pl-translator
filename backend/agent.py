@@ -47,24 +47,23 @@ async def generate_code(
     issues: list[str],
 ) -> str:
     system = _GENERATOR_SYSTEM.format(source_lang=source_lang)
+    initial_user = f"Write {source_lang} code for the following: {prompt}"
+
     if previous_code is not None and issues:
         issues_text = "\n".join(f"- {issue}" for issue in issues)
-        user_prompt = (
-            f"Write {source_lang} code for the following: {prompt}\n\n"
-            f"Your previous attempt had these issues:\n{issues_text}\n\n"
-            f"Previous attempt:\n{previous_code}\n\n"
-            "Fix the issues and output only the corrected code."
-        )
-    else:
-        user_prompt = f"Write {source_lang} code for the following: {prompt}"
-
-    raw = await llm.chat(
-        messages=[
+        messages = [
             {"role": "system", "content": system},
-            {"role": "user", "content": user_prompt},
-        ],
-        json_schema=_JSON_CODE_SCHEMA,
-    )
+            {"role": "user", "content": initial_user},
+            {"role": "assistant", "content": json.dumps({"code": previous_code})},
+            {"role": "user", "content": f"That had these issues:\n{issues_text}\nFix them."},
+        ]
+    else:
+        messages = [
+            {"role": "system", "content": system},
+            {"role": "user", "content": initial_user},
+        ]
+
+    raw = await llm.chat(messages=messages, json_schema=_JSON_CODE_SCHEMA)
     try:
         return json.loads(raw)["code"]
     except (json.JSONDecodeError, KeyError):
