@@ -167,4 +167,81 @@ describe("useGeneration", () => {
     expect(result.current.error).toBe("Server error: 500");
     expect(result.current.isGenerating).toBe(false);
   });
+
+  it("refine() calls /api/refine with code, prompt, and source_lang", async () => {
+    (global.fetch as ReturnType<typeof vi.fn>).mockResolvedValue({
+      ok: false,
+      status: 500,
+    });
+    const { result } = renderHook(() => useGeneration());
+    await act(async () => {
+      result.current.refine("def foo(): pass", "add docstring", "python");
+      await new Promise((r) => setTimeout(r, 0));
+    });
+    expect(global.fetch).toHaveBeenCalledWith(
+      "/api/refine",
+      expect.objectContaining({
+        method: "POST",
+        body: JSON.stringify({ code: "def foo(): pass", prompt: "add docstring", source_lang: "python" }),
+      })
+    );
+  });
+
+  it("refine() sets output and iterationCount on done event", async () => {
+    const chunks = [
+      `data: ${JSON.stringify({ event: "iteration", n: 1, code: "def foo(): pass  # refined", issues: [] })}\n`,
+      `data: ${JSON.stringify({ event: "done", code: "def foo(): pass  # refined", iterations: 1 })}\n`,
+    ];
+    let callCount = 0;
+    const mockReader = {
+      read: vi.fn().mockImplementation(async () => {
+        if (callCount < chunks.length) {
+          return { done: false, value: new TextEncoder().encode(chunks[callCount++]) };
+        }
+        return { done: true, value: undefined };
+      }),
+    };
+    (global.fetch as ReturnType<typeof vi.fn>).mockResolvedValue({
+      ok: true,
+      body: { getReader: () => mockReader },
+    });
+
+    const { result } = renderHook(() => useGeneration());
+    await act(async () => {
+      result.current.refine("def foo(): pass", "add docstring", "python");
+      await new Promise((r) => setTimeout(r, 0));
+    });
+
+    expect(result.current.output).toBe("def foo(): pass  # refined");
+    expect(result.current.iterationCount).toBe(1);
+    expect(result.current.isGenerating).toBe(false);
+  });
+
+  it("refine() sets error on error event", async () => {
+    const chunks = [
+      `data: ${JSON.stringify({ event: "error", error: "Ollama unavailable" })}\n`,
+    ];
+    let callCount = 0;
+    const mockReader = {
+      read: vi.fn().mockImplementation(async () => {
+        if (callCount < chunks.length) {
+          return { done: false, value: new TextEncoder().encode(chunks[callCount++]) };
+        }
+        return { done: true, value: undefined };
+      }),
+    };
+    (global.fetch as ReturnType<typeof vi.fn>).mockResolvedValue({
+      ok: true,
+      body: { getReader: () => mockReader },
+    });
+
+    const { result } = renderHook(() => useGeneration());
+    await act(async () => {
+      result.current.refine("def foo(): pass", "add docstring", "python");
+      await new Promise((r) => setTimeout(r, 0));
+    });
+
+    expect(result.current.error).toBe("Ollama unavailable");
+    expect(result.current.isGenerating).toBe(false);
+  });
 });
