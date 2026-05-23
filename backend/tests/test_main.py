@@ -208,6 +208,52 @@ async def test_agent_generate_empty_code_retries_and_emits_warnings(app):
 
 
 @pytest.mark.asyncio
+async def test_refine_empty_code_returns_400(app):
+    async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as client:
+        response = await client.post("/refine", json={
+            "code": "",
+            "prompt": "add type hints",
+            "source_lang": "python",
+        })
+    assert response.status_code == 400
+
+
+@pytest.mark.asyncio
+async def test_refine_empty_prompt_returns_400(app):
+    async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as client:
+        response = await client.post("/refine", json={
+            "code": "def foo(): pass",
+            "prompt": "   ",
+            "source_lang": "python",
+        })
+    assert response.status_code == 400
+
+
+@pytest.mark.asyncio
+async def test_refine_streams_done_event(app):
+    with patch("main.refine_code", AsyncMock(return_value="def foo() -> None: pass")):
+        async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as client:
+            response = await client.post("/refine", json={
+                "code": "def foo(): pass",
+                "prompt": "add return type",
+                "source_lang": "python",
+            })
+
+    assert response.status_code == 200
+    events = [
+        json.loads(line[6:])
+        for line in response.text.splitlines()
+        if line.startswith("data: ")
+    ]
+    done_events = [e for e in events if e.get("event") == "done"]
+    assert len(done_events) == 1
+    assert done_events[0]["code"] == "def foo() -> None: pass"
+    assert done_events[0]["iterations"] == 1
+    iteration_events = [e for e in events if e.get("event") == "iteration"]
+    assert len(iteration_events) == 0
+
+
+@pytest.mark.asyncio
 async def test_agent_generate_streams_error_when_generator_raises(app):
     import httpx as _httpx
 

@@ -160,7 +160,6 @@ async def refine(request: RefineRequest):
         except httpx.HTTPError as exc:
             yield f"data: {json.dumps({'event': 'error', 'error': str(exc)})}\n\n"
             return
-        yield f"data: {json.dumps({'event': 'iteration', 'n': 1, 'code': code, 'issues': []})}\n\n"
         yield f"data: {json.dumps({'event': 'done', 'code': code, 'iterations': 1})}\n\n"
 
     return StreamingResponse(_stream(), media_type="text/event-stream")

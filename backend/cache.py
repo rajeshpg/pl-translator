@@ -17,7 +17,7 @@ class TranslationCache:
 
     def get(self, source_lang: str, target_lang: str, code: str) -> str | None:
         key = self._key(source_lang, target_lang, code)
-        results = self._collection.get(where={"key": key})
+        results = self._collection.get(ids=[key])
         docs = results.get("documents") or []
         return docs[0] if docs else None
 
