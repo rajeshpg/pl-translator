@@ -31,10 +31,11 @@ export function useGeneration() {
           throw new Error(`Server error: ${response.status}`);
         }
 
-        const reader = response.body!.getReader();
+        if (!response.body) throw new Error("Response body is not readable");
+        const reader = response.body.getReader();
         const decoder = new TextDecoder();
 
-        while (true) {
+        outer: while (true) {
           const { done, value } = await reader.read();
           if (done) break;
 
@@ -54,9 +55,11 @@ export function useGeneration() {
                   setIssues([]);
                   // when warnings present, keep issues — reviewer found problems we couldn't fix
                 }
+                break outer;
               } else if (data.event === "error") {
                 setError(data.error);
                 setIsGenerating(false);
+                break outer;
               }
             } catch {
               // partial line — ignore
@@ -81,7 +84,6 @@ export function useGeneration() {
 
     setIsGenerating(true);
     setError(null);
-    setOutput("");
     setIterationCount(0);
     setIssues([]);
 
@@ -98,10 +100,11 @@ export function useGeneration() {
           throw new Error(`Server error: ${response.status}`);
         }
 
-        const reader = response.body!.getReader();
+        if (!response.body) throw new Error("Response body is not readable");
+        const reader = response.body.getReader();
         const decoder = new TextDecoder();
 
-        while (true) {
+        outer: while (true) {
           const { done, value } = await reader.read();
           if (done) break;
 
@@ -120,9 +123,11 @@ export function useGeneration() {
                 if (!data.warnings) {
                   setIssues([]);
                 }
+                break outer;
               } else if (data.event === "error") {
                 setError(data.error);
                 setIsGenerating(false);
+                break outer;
               }
             } catch {
               // partial line — ignore
