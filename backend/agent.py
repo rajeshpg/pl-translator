@@ -1,14 +1,22 @@
 import json
+import re
+
 import httpx
+
+def _strip_fences(code: str) -> str:
+    stripped = code.strip()
+    stripped = re.sub(r"^```[^\n]*\n?", "", stripped)
+    stripped = re.sub(r"\n?```\s*$", "", stripped)
+    return stripped.strip()
+
 
 OLLAMA_URL = "http://localhost:11434"
 MODEL = "hf.co/Qwen/Qwen2.5-Coder-14B-Instruct-GGUF:latest"
 
 _GENERATOR_SYSTEM = (
     "You are an expert programmer. "
-    "Output ONLY raw source code. "
-    "Do not use triple backticks. Do not use any backticks. Do not add a language tag. "
-    "Do not explain the code. Do not add any text before or after the code. "
+    "Return a JSON object with a single key 'code' whose value is the raw source code string. "
+    "The code value must be plain source code — no markdown fences, no backticks, no language tags. "
     "Write clean, idiomatic {source_lang} code."
 )
 
@@ -38,16 +46,23 @@ async def generate_code(
     else:
         user_prompt = f"Write {source_lang} code for the following: {prompt}"
 
-    full_code = ""
+    full_response = ""
     async with httpx.AsyncClient(timeout=120.0) as client:
         async with client.stream(
             "POST",
-            f"{OLLAMA_URL}/api/generate",
+            f"{OLLAMA_URL}/api/chat",
             json={
                 "model": MODEL,
-                "prompt": user_prompt,
-                "system": system,
+                "messages": [
+                    {"role": "system", "content": system},
+                    {"role": "user", "content": user_prompt},
+                ],
                 "stream": True,
+                "format": {
+                    "type": "object",
+                    "properties": {"code": {"type": "string"}},
+                    "required": ["code"],
+                },
                 "options": {"temperature": 0},
             },
         ) as response:
@@ -59,10 +74,62 @@ async def generate_code(
                     chunk = json.loads(line)
                 except json.JSONDecodeError:
                     continue
-                full_code += chunk.get("response", "")
+                full_response += chunk.get("message", {}).get("content", "")
                 if chunk.get("done"):
                     break
-    return full_code
+
+    try:
+        return json.loads(full_response)["code"]
+    except (json.JSONDecodeError, KeyError):
+        return _strip_fences(full_response)
+
+
+_REFINER_SYSTEM = (
+    "You are an expert programmer. "
+    "Apply the requested changes to the provided code. "
+    "Return a JSON object with a single key 'code' whose value is the modified source code string. "
+    "The code value must be plain source code — no markdown fences, no backticks, no language tags."
+)
+
+
+async def refine_code(code: str, prompt: str, source_lang: str) -> str:
+    user_prompt = f"Refine this {source_lang} code: {prompt}\n\n{code}"
+    full_response = ""
+    async with httpx.AsyncClient(timeout=120.0) as client:
+        async with client.stream(
+            "POST",
+            f"{OLLAMA_URL}/api/chat",
+            json={
+                "model": MODEL,
+                "messages": [
+                    {"role": "system", "content": _REFINER_SYSTEM},
+                    {"role": "user", "content": user_prompt},
+                ],
+                "stream": True,
+                "format": {
+                    "type": "object",
+                    "properties": {"code": {"type": "string"}},
+                    "required": ["code"],
+                },
+                "options": {"temperature": 0},
+            },
+        ) as response:
+            response.raise_for_status()
+            async for line in response.aiter_lines():
+                if not line:
+                    continue
+                try:
+                    chunk = json.loads(line)
+                except json.JSONDecodeError:
+                    continue
+                full_response += chunk.get("message", {}).get("content", "")
+                if chunk.get("done"):
+                    break
+
+    try:
+        return json.loads(full_response)["code"]
+    except (json.JSONDecodeError, KeyError):
+        return _strip_fences(full_response)
 
 
 async def review_code(
