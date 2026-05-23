@@ -184,12 +184,14 @@ async def translate(request: TranslateRequest):
                                 full_response.append(chunk["response"])
                             if chunk.get("done"):
                                 _log_metrics(chunk, request.source_lang, request.target_lang)
-                                _cache.set(
-                                    request.source_lang,
-                                    request.target_lang,
-                                    request.code,
-                                    "".join(full_response),
-                                )
+                                result = "".join(full_response)
+                                if result:
+                                    _cache.set(
+                                        request.source_lang,
+                                        request.target_lang,
+                                        request.code,
+                                        result,
+                                    )
                         except json.JSONDecodeError:
                             pass
         except httpx.HTTPError as exc:
