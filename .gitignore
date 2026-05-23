@@ -1,0 +1,23 @@
+# Logs
+logs/*.log
+logs/*.log.*
+
+# Python
+__pycache__/
+*.pyc
+*.pyo
+.venv/
+*.egg-info/
+
+# Node
+node_modules/
+frontend/dist/
+
+# Test artifacts
+*.png
+.pytest_cache/
+.cache/
+
+# Misc
+.DS_Store
+.env
