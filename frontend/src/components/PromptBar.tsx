@@ -33,32 +33,35 @@ export function PromptBar({
   };
 
   const buttonLabel = isGenerating
-    ? "Generating…"
+    ? iterationCount === 0
+      ? "Generating…"
+      : iterationCount === 1
+      ? "Reviewing… (1/3)"
+      : iterationCount === 2
+      ? "Refining… (2/3)"
+      : "Reviewing… (3/3)"
     : hasSourceCode && prompt.trim()
     ? "Refine →"
     : `Generate in ${effectiveLangLabel} →`;
 
-  const progressLabel = isGenerating
-    ? iterationCount === 0
-      ? "Generating…"
-      : iterationCount === 1
-      ? "Reviewing… (pass 1/3)"
-      : iterationCount === 2
-      ? "Refining… (pass 2/3)"
-      : "Reviewing… (pass 3/3)"
-    : null;
-
   return (
     <div className="prompt-bar">
-      <input
-        type="text"
-        className="prompt-input"
-        placeholder="Describe the code you want to generate…"
-        value={prompt}
-        onChange={(e) => onPromptChange(e.target.value)}
-        onKeyDown={handleKeyDown}
-        disabled={isGenerating}
-      />
+      <div className="prompt-input-wrapper">
+        <input
+          type="text"
+          className="prompt-input"
+          placeholder="Describe the code you want to generate…"
+          value={prompt}
+          onChange={(e) => onPromptChange(e.target.value)}
+          onKeyDown={handleKeyDown}
+          disabled={isGenerating}
+        />
+        {prompt && !isGenerating && (
+          <button className="prompt-clear-btn" onClick={() => onPromptChange("")} title="Clear prompt">
+            ×
+          </button>
+        )}
+      </div>
       <button
         className="prompt-button"
         onClick={() => onGenerate(detectedLang)}
@@ -66,7 +69,6 @@ export function PromptBar({
       >
         {buttonLabel}
       </button>
-      {progressLabel && <div className="prompt-progress">{progressLabel}</div>}
     </div>
   );
 }

@@ -1,6 +1,5 @@
 import { useState, useEffect } from "react";
-import { LanguageSelector } from "./components/LanguageSelector";
-import { CodeEditor } from "./components/CodeEditor";
+import { EditorPanel } from "./components/EditorPanel";
 import { PromptBar } from "./components/PromptBar";
 import { useTranslation } from "./hooks/useTranslation";
 import { useGeneration } from "./hooks/useGeneration";
@@ -12,7 +11,15 @@ function App() {
   const [sourceCode, setSourceCode] = useState("");
   const [prompt, setPrompt] = useState("");
 
-  const { generate, refine, output: generatedCode, isGenerating, error: genError, iterationCount } = useGeneration();
+  const {
+    generate,
+    refine,
+    output: generatedCode,
+    isGenerating,
+    error: genError,
+    iterationCount,
+  } = useGeneration();
+
   const { output, isLoading, error, isCached } = useTranslation(
     sourceCode,
     sourceLang,
@@ -28,22 +35,29 @@ function App() {
     if (sourceCode.trim()) {
       refine(sourceCode, prompt, sourceLang);
     } else {
-      if (detectedLang) {
-        setSourceLang(detectedLang);
-      }
+      if (detectedLang) setSourceLang(detectedLang);
       generate(prompt, detectedLang ?? sourceLang);
     }
   };
+
+  const handleCopy = () => {
+    navigator.clipboard.writeText(output);
+  };
+
+  const outputStatus: "loading" | "cached" | "error" | null =
+    isGenerating || isLoading
+      ? "loading"
+      : isCached
+      ? "cached"
+      : error || genError
+      ? "error"
+      : null;
 
   return (
     <div className="app">
       <header className="header">
         <h1 className="title">Code Translator</h1>
-        <div className="selectors">
-          <LanguageSelector value={sourceLang} onChange={setSourceLang} label="From" />
-          <span className="arrow">→</span>
-          <LanguageSelector value={targetLang} onChange={setTargetLang} label="To" />
-        </div>
+        <span className="shortcut-hint">Press Enter to generate</span>
       </header>
       <PromptBar
         prompt={prompt}
@@ -55,28 +69,25 @@ function App() {
         hasSourceCode={sourceCode.trim().length > 0}
       />
       <main className="editors">
-        <div className="editor-panel">
-          <CodeEditor
-            value={sourceCode}
-            onChange={setSourceCode}
-            language={sourceLang}
-            readOnly={false}
-          />
-        </div>
-        <div className="editor-panel output-panel">
-          {isLoading && <div className="status loading">Translating…</div>}
-          {isGenerating && <div className="status loading">Generating…</div>}
-          {isCached && !isLoading && <div className="status cached">Cached</div>}
-          {(error || genError) && (
-            <div className="status error">{error ?? genError}</div>
-          )}
-          <CodeEditor
-            value={output}
-            onChange={() => {}}
-            language={targetLang}
-            readOnly={true}
-          />
-        </div>
+        <EditorPanel
+          role="source"
+          language={sourceLang}
+          onLanguageChange={setSourceLang}
+          value={sourceCode}
+          onChange={setSourceCode}
+          onClear={() => setSourceCode("")}
+        />
+        <EditorPanel
+          role="output"
+          language={targetLang}
+          onLanguageChange={setTargetLang}
+          value={output}
+          onChange={() => {}}
+          readOnly
+          status={outputStatus}
+          statusMessage={error ?? genError ?? undefined}
+          onCopy={handleCopy}
+        />
       </main>
     </div>
   );

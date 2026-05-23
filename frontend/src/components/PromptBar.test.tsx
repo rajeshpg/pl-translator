@@ -22,12 +22,12 @@ describe("PromptBar", () => {
 
   it("button shows source lang label when no language detected in prompt", () => {
     render(<PromptBar {...defaultProps} prompt="write fibonacci" sourceLang="python" />);
-    expect(screen.getByRole("button")).toHaveTextContent("Generate in Python →");
+    expect(screen.getByRole("button", { name: /Generate in Python →/ })).toBeInTheDocument();
   });
 
   it("button shows detected language label when language found in prompt", () => {
     render(<PromptBar {...defaultProps} prompt="write fibonacci in Java" />);
-    expect(screen.getByRole("button")).toHaveTextContent("Generate in Java →");
+    expect(screen.getByRole("button", { name: /Generate in Java →/ })).toBeInTheDocument();
   });
 
   it("button is disabled when prompt is empty", () => {
@@ -49,7 +49,7 @@ describe("PromptBar", () => {
     const user = userEvent.setup();
     const onGenerate = vi.fn();
     render(<PromptBar {...defaultProps} prompt="write fibonacci in Java" onGenerate={onGenerate} />);
-    await user.click(screen.getByRole("button"));
+    await user.click(screen.getByRole("button", { name: /Generate in Java →/ }));
     expect(onGenerate).toHaveBeenCalledWith("java");
   });
 
@@ -57,7 +57,7 @@ describe("PromptBar", () => {
     const user = userEvent.setup();
     const onGenerate = vi.fn();
     render(<PromptBar {...defaultProps} prompt="write fibonacci" onGenerate={onGenerate} />);
-    await user.click(screen.getByRole("button"));
+    await user.click(screen.getByRole("button", { name: /Generate in Python →/ }));
     expect(onGenerate).toHaveBeenCalledWith(null);
   });
 
@@ -82,44 +82,42 @@ describe("PromptBar", () => {
     expect(container.querySelector(".prompt-progress")).not.toBeInTheDocument();
   });
 
-  it("shows 'Generating…' progress label when isGenerating=true and iterationCount=0", () => {
-    const { container } = render(
+  it("shows 'Generating…' in button when isGenerating=true and iterationCount=0", () => {
+    render(
       <PromptBar {...defaultProps} prompt="write fibonacci" isGenerating={true} iterationCount={0} />
     );
-    const label = container.querySelector(".prompt-progress");
-    expect(label).toBeInTheDocument();
-    expect(label).toHaveTextContent("Generating…");
+    expect(screen.getByRole("button")).toHaveTextContent("Generating…");
   });
 
-  it("shows 'Reviewing… (pass 1/3)' when iterationCount=1", () => {
-    const { container } = render(
+  it("shows 'Reviewing… (1/3)' in button when iterationCount=1", () => {
+    render(
       <PromptBar {...defaultProps} prompt="write fibonacci" isGenerating={true} iterationCount={1} />
     );
-    expect(container.querySelector(".prompt-progress")).toHaveTextContent("Reviewing… (pass 1/3)");
+    expect(screen.getByRole("button")).toHaveTextContent("Reviewing… (1/3)");
   });
 
-  it("shows 'Refining… (pass 2/3)' when iterationCount=2", () => {
-    const { container } = render(
+  it("shows 'Refining… (2/3)' in button when iterationCount=2", () => {
+    render(
       <PromptBar {...defaultProps} prompt="write fibonacci" isGenerating={true} iterationCount={2} />
     );
-    expect(container.querySelector(".prompt-progress")).toHaveTextContent("Refining… (pass 2/3)");
+    expect(screen.getByRole("button")).toHaveTextContent("Refining… (2/3)");
   });
 
-  it("shows 'Reviewing… (pass 3/3)' when iterationCount=3", () => {
-    const { container } = render(
+  it("shows 'Reviewing… (3/3)' in button when iterationCount=3", () => {
+    render(
       <PromptBar {...defaultProps} prompt="write fibonacci" isGenerating={true} iterationCount={3} />
     );
-    expect(container.querySelector(".prompt-progress")).toHaveTextContent("Reviewing… (pass 3/3)");
+    expect(screen.getByRole("button")).toHaveTextContent("Reviewing… (3/3)");
   });
 
   it("shows 'Refine →' when hasSourceCode=true and prompt has text", () => {
     render(<PromptBar {...defaultProps} hasSourceCode={true} prompt="add error handling" />);
-    expect(screen.getByRole("button")).toHaveTextContent("Refine →");
+    expect(screen.getByRole("button", { name: /Refine →/ })).toBeInTheDocument();
   });
 
   it("shows 'Generate in Python →' when hasSourceCode=false and prompt has text", () => {
     render(<PromptBar {...defaultProps} hasSourceCode={false} prompt="write fibonacci" sourceLang="python" />);
-    expect(screen.getByRole("button")).toHaveTextContent("Generate in Python →");
+    expect(screen.getByRole("button", { name: /Generate in Python →/ })).toBeInTheDocument();
   });
 
   it("button is disabled when hasSourceCode=true but prompt is empty", () => {
@@ -129,7 +127,8 @@ describe("PromptBar", () => {
 
   it("does not show language label in button when hasSourceCode=true", () => {
     render(<PromptBar {...defaultProps} hasSourceCode={true} prompt="add type hints in java" />);
-    expect(screen.getByRole("button")).toHaveTextContent("Refine →");
-    expect(screen.getByRole("button")).not.toHaveTextContent("Java");
+    const btn = screen.getByRole("button", { name: /Refine →/ });
+    expect(btn).toBeInTheDocument();
+    expect(btn).not.toHaveTextContent("Java");
   });
 });
