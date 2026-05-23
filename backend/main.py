@@ -6,7 +6,7 @@ from fastapi import FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import StreamingResponse
 from pydantic import BaseModel, Field
-from agent import generate_code, review_code
+from agent import generate_code, review_code, refine_code
 from cache import TranslationCache
 
 _cache = TranslationCache(
@@ -40,6 +40,12 @@ class TranslateRequest(BaseModel):
 
 
 class GenerateRequest(BaseModel):
+    prompt: str
+    source_lang: str = Field(min_length=1)
+
+
+class RefineRequest(BaseModel):
+    code: str
     prompt: str
     source_lang: str = Field(min_length=1)
 
@@ -137,6 +143,25 @@ async def agent_generate(request: GenerateRequest):
 
             if n == 3:
                 yield f"data: {json.dumps({'event': 'done', 'code': code, 'iterations': n, 'warnings': ['max iterations reached']})}\n\n"
+
+    return StreamingResponse(_stream(), media_type="text/event-stream")
+
+
+@app.post("/refine")
+async def refine(request: RefineRequest):
+    if not request.code.strip():
+        raise HTTPException(status_code=400, detail="code must not be empty")
+    if not request.prompt.strip():
+        raise HTTPException(status_code=400, detail="prompt must not be empty")
+
+    async def _stream():
+        try:
+            code = await refine_code(request.code, request.prompt, request.source_lang)
+        except httpx.HTTPError as exc:
+            yield f"data: {json.dumps({'event': 'error', 'error': str(exc)})}\n\n"
+            return
+        yield f"data: {json.dumps({'event': 'iteration', 'n': 1, 'code': code, 'issues': []})}\n\n"
+        yield f"data: {json.dumps({'event': 'done', 'code': code, 'iterations': 1})}\n\n"
 
     return StreamingResponse(_stream(), media_type="text/event-stream")
 
