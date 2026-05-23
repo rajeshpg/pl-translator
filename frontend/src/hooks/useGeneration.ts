@@ -117,7 +117,9 @@ export function useGeneration() {
               } else if (data.event === "done") {
                 setOutput(data.code);
                 setIsGenerating(false);
-                setIssues([]);
+                if (!data.warnings) {
+                  setIssues([]);
+                }
               } else if (data.event === "error") {
                 setError(data.error);
                 setIsGenerating(false);
