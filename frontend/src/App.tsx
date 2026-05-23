@@ -12,7 +12,7 @@ function App() {
   const [sourceCode, setSourceCode] = useState("");
   const [prompt, setPrompt] = useState("");
 
-  const { generate, output: generatedCode, isGenerating, error: genError, iterationCount } = useGeneration();
+  const { generate, refine, output: generatedCode, isGenerating, error: genError, iterationCount } = useGeneration();
   const { output, isLoading, error, isCached } = useTranslation(
     sourceCode,
     sourceLang,
@@ -25,10 +25,14 @@ function App() {
   }, [generatedCode]);
 
   const handleGenerate = (detectedLang: string | null) => {
-    if (detectedLang) {
-      setSourceLang(detectedLang);
+    if (sourceCode.trim()) {
+      refine(sourceCode, prompt, sourceLang);
+    } else {
+      if (detectedLang) {
+        setSourceLang(detectedLang);
+      }
+      generate(prompt, detectedLang ?? sourceLang);
     }
-    generate(prompt, detectedLang ?? sourceLang);
   };
 
   return (
@@ -48,6 +52,7 @@ function App() {
         isGenerating={isGenerating}
         onGenerate={handleGenerate}
         iterationCount={iterationCount}
+        hasSourceCode={sourceCode.trim().length > 0}
       />
       <main className="editors">
         <div className="editor-panel">
