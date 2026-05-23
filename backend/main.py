@@ -1,35 +1,44 @@
 import json
-import os
 import sys
-import httpx
 from fastapi import FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import StreamingResponse
 from pydantic import BaseModel, Field
+import httpx
+
 from agent import generate_code, review_code, refine_code
 from cache import TranslationCache
+from config import load_settings
+
+_settings = load_settings()
 
 _cache = TranslationCache(
-    persist=os.getenv("CACHE_BACKEND", "memory") == "disk",
-    path=os.getenv("CACHE_DIR", ".cache/chromadb"),
+    persist=_settings.cache_backend == "disk",
+    path=_settings.cache_dir,
 )
+
+OLLAMA_URL = _settings.ollama_url
+MODEL = _settings.model
 
 app = FastAPI()
 
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["http://localhost:5173"],
+    allow_origins=[_settings.cors_origin],
     allow_methods=["POST", "OPTIONS"],
     allow_headers=["*"],
 )
-
-OLLAMA_URL = "http://localhost:11434"
-MODEL = "hf.co/Qwen/Qwen2.5-Coder-14B-Instruct-GGUF:latest"
 
 SYSTEM_PROMPT = (
     "You are an expert code translator. "
     "Output ONLY the translated code with no explanation, no markdown fences, no commentary. "
     "Preserve the logic, idioms, and best practices of the target language."
+)
+
+GENERATE_SYSTEM_PROMPT = (
+    "You are an expert programmer. "
+    "Output ONLY the code with no explanation, no markdown fences, no commentary. "
+    "Write clean, idiomatic code in the target language."
 )
 
 
@@ -59,20 +68,13 @@ def _log_metrics(chunk: dict, source_lang: str, target_lang: str) -> None:
     eval_tokens = chunk.get("eval_count", 0)
     eval_ns = chunk.get("eval_duration", 0)
     tokens_per_sec = eval_tokens / (eval_ns / ns) if eval_ns else 0
-
     print(
-        f"ollama_metrics source={source_lang} target={target_lang} total_ms={total_ms:.0f} load_ms={load_ms:.0f} "
-        f"prompt_tokens={prompt_tokens} prompt_ms={prompt_ms:.0f} gen_tokens={eval_tokens} tokens_per_sec={tokens_per_sec:.1f}",
+        f"ollama_metrics source={source_lang} target={target_lang} total_ms={total_ms:.0f} "
+        f"load_ms={load_ms:.0f} prompt_tokens={prompt_tokens} prompt_ms={prompt_ms:.0f} "
+        f"gen_tokens={eval_tokens} tokens_per_sec={tokens_per_sec:.1f}",
         file=sys.stderr,
         flush=True,
     )
-
-
-GENERATE_SYSTEM_PROMPT = (
-    "You are an expert programmer. "
-    "Output ONLY the code with no explanation, no markdown fences, no commentary. "
-    "Write clean, idiomatic code in the target language."
-)
 
 
 @app.post("/generate")
@@ -84,7 +86,7 @@ async def generate(request: GenerateRequest):
 
     async def stream_from_ollama():
         try:
-            async with httpx.AsyncClient(timeout=120.0) as client:
+            async with httpx.AsyncClient(timeout=_settings.timeout) as client:
                 async with client.stream(
                     "POST",
                     f"{OLLAMA_URL}/api/generate",
@@ -118,7 +120,7 @@ async def agent_generate(request: GenerateRequest):
         code = ""
         issues: list[str] = []
 
-        for n in range(1, 4):
+        for n in range(1, _settings.max_agent_iterations + 1):
             try:
                 prev_code = code if n > 1 else None
                 code = await generate_code(request.prompt, request.source_lang, prev_code, issues)
@@ -129,7 +131,7 @@ async def agent_generate(request: GenerateRequest):
             if not code.strip():
                 issues = ["generated empty output"]
                 yield f"data: {json.dumps({'event': 'iteration', 'n': n, 'code': code, 'issues': issues})}\n\n"
-                if n == 3:
+                if n == _settings.max_agent_iterations:
                     yield f"data: {json.dumps({'event': 'done', 'code': code, 'iterations': n, 'warnings': ['max iterations reached']})}\n\n"
                 continue
 
@@ -141,7 +143,7 @@ async def agent_generate(request: GenerateRequest):
                 yield f"data: {json.dumps({'event': 'done', 'code': code, 'iterations': n})}\n\n"
                 return
 
-            if n == 3:
+            if n == _settings.max_agent_iterations:
                 yield f"data: {json.dumps({'event': 'done', 'code': code, 'iterations': n, 'warnings': ['max iterations reached']})}\n\n"
 
     return StreamingResponse(_stream(), media_type="text/event-stream")
@@ -189,7 +191,7 @@ async def translate(request: TranslateRequest):
     async def stream_from_ollama():
         full_response: list[str] = []
         try:
-            async with httpx.AsyncClient(timeout=120.0) as client:
+            async with httpx.AsyncClient(timeout=_settings.timeout) as client:
                 async with client.stream(
                     "POST",
                     f"{OLLAMA_URL}/api/generate",
