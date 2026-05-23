@@ -1,7 +1,6 @@
 import json
 import sys
 
-import httpx
 from fastapi import FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import StreamingResponse
@@ -11,10 +10,12 @@ from agent import refine_code
 from cache import TranslationCache
 from config import load_settings
 from llm.client import OllamaClient
+from services.generation import GenerationService
 
 _settings = load_settings()
 _cache = TranslationCache(persist=_settings.cache_backend == "disk", path=_settings.cache_dir)
 _llm = OllamaClient(_settings)
+_generation_service = GenerationService(_llm, _settings)
 
 app = FastAPI()
 
@@ -97,36 +98,9 @@ async def agent_generate(request: GenerateRequest):
     if not request.prompt.strip():
         raise HTTPException(status_code=400, detail="prompt must not be empty")
 
-    from agent import generate_code, review_code
-
     async def _stream():
-        code = ""
-        issues: list[str] = []
-        for n in range(1, _settings.max_agent_iterations + 1):
-            try:
-                prev_code = code if n > 1 else None
-                code = await generate_code(_llm, request.prompt, request.source_lang, prev_code, issues)
-            except httpx.HTTPError as exc:
-                yield f"data: {json.dumps({'event': 'error', 'error': str(exc)})}\n\n"
-                return
-
-            if not code.strip():
-                issues = ["generated empty output"]
-                yield f"data: {json.dumps({'event': 'iteration', 'n': n, 'code': code, 'issues': issues})}\n\n"
-                if n == _settings.max_agent_iterations:
-                    yield f"data: {json.dumps({'event': 'done', 'code': code, 'iterations': n, 'warnings': ['max iterations reached']})}\n\n"
-                continue
-
-            result = await review_code(_llm, code, request.source_lang)
-            issues = result.get("issues", [])
-            yield f"data: {json.dumps({'event': 'iteration', 'n': n, 'code': code, 'issues': issues})}\n\n"
-
-            if result["ok"]:
-                yield f"data: {json.dumps({'event': 'done', 'code': code, 'iterations': n})}\n\n"
-                return
-
-            if n == _settings.max_agent_iterations:
-                yield f"data: {json.dumps({'event': 'done', 'code': code, 'iterations': n, 'warnings': ['max iterations reached']})}\n\n"
+        async for event in _generation_service.generate(request.prompt, request.source_lang):
+            yield f"data: {json.dumps(event)}\n\n"
 
     return StreamingResponse(_stream(), media_type="text/event-stream")
 
@@ -141,7 +115,7 @@ async def refine(request: RefineRequest):
     async def _stream():
         try:
             code = await refine_code(_llm, request.code, request.prompt, request.source_lang)
-        except httpx.HTTPError as exc:
+        except Exception as exc:
             yield f"data: {json.dumps({'event': 'error', 'error': str(exc)})}\n\n"
             return
         yield f"data: {json.dumps({'event': 'done', 'code': code, 'iterations': 1})}\n\n"

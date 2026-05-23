@@ -107,8 +107,8 @@ async def test_agent_generate_missing_source_lang_returns_422(app):
 
 @pytest.mark.asyncio
 async def test_agent_generate_streams_iteration_and_done_on_first_ok(app):
-    with patch("agent.generate_code", AsyncMock(return_value="def fib(): pass")):
-        with patch("agent.review_code", AsyncMock(return_value={"ok": True, "issues": []})):
+    with patch("services.generation.generate_code", AsyncMock(return_value="def fib(): pass")):
+        with patch("services.generation.review_code", AsyncMock(return_value={"ok": True, "issues": []})):
             async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as client:
                 response = await client.post("/agent/generate", json={
                     "prompt": "fibonacci", "source_lang": "python"
@@ -132,8 +132,8 @@ async def test_agent_generate_retries_and_emits_warnings_after_three_failures(ap
     gen_mock = AsyncMock(return_value="def fib(): pass")
     rev_mock = AsyncMock(return_value={"ok": False, "issues": ["missing return"]})
 
-    with patch("agent.generate_code", gen_mock):
-        with patch("agent.review_code", rev_mock):
+    with patch("services.generation.generate_code", gen_mock):
+        with patch("services.generation.review_code", rev_mock):
             async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as client:
                 response = await client.post("/agent/generate", json={
                     "prompt": "fibonacci", "source_lang": "python"
@@ -155,7 +155,7 @@ async def test_agent_generate_retries_and_emits_warnings_after_three_failures(ap
 async def test_agent_generate_empty_code_retries_and_emits_warnings(app):
     gen_mock = AsyncMock(return_value="   ")
 
-    with patch("agent.generate_code", gen_mock):
+    with patch("services.generation.generate_code", gen_mock):
         async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as client:
             response = await client.post("/agent/generate", json={
                 "prompt": "fibonacci", "source_lang": "python"
@@ -172,7 +172,7 @@ async def test_agent_generate_empty_code_retries_and_emits_warnings(app):
 
 @pytest.mark.asyncio
 async def test_agent_generate_streams_error_when_generator_raises(app):
-    with patch("agent.generate_code", AsyncMock(side_effect=httpx.ConnectError("refused"))):
+    with patch("services.generation.generate_code", AsyncMock(side_effect=httpx.ConnectError("refused"))):
         async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as client:
             response = await client.post("/agent/generate", json={
                 "prompt": "fibonacci", "source_lang": "python"
