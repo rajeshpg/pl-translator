@@ -1,4 +1,5 @@
 import json
+import os
 import sys
 import httpx
 from fastapi import FastAPI, HTTPException
@@ -6,6 +7,12 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import StreamingResponse
 from pydantic import BaseModel, Field
 from agent import generate_code, review_code
+from cache import TranslationCache
+
+_cache = TranslationCache(
+    persist=os.getenv("CACHE_BACKEND", "memory") == "disk",
+    path=os.getenv("CACHE_DIR", ".cache/chromadb"),
+)
 
 app = FastAPI()
 
@@ -144,12 +151,19 @@ async def translate(request: TranslateRequest):
             yield f"data: {json.dumps({'response': request.code, 'done': True})}\n\n"
         return StreamingResponse(same_lang(), media_type="text/event-stream")
 
+    hit = _cache.get(request.source_lang, request.target_lang, request.code)
+    if hit:
+        async def cached_response():
+            yield f"data: {json.dumps({'response': hit, 'cached': True, 'done': True})}\n\n"
+        return StreamingResponse(cached_response(), media_type="text/event-stream")
+
     prompt = (
         f"Translate the following {request.source_lang} code to {request.target_lang}.\n\n"
         f"{request.code}"
     )
 
     async def stream_from_ollama():
+        full_response: list[str] = []
         try:
             async with httpx.AsyncClient(timeout=120.0) as client:
                 async with client.stream(
@@ -166,8 +180,16 @@ async def translate(request: TranslateRequest):
                         yield f"data: {line}\n\n"
                         try:
                             chunk = json.loads(line)
+                            if chunk.get("response"):
+                                full_response.append(chunk["response"])
                             if chunk.get("done"):
                                 _log_metrics(chunk, request.source_lang, request.target_lang)
+                                _cache.set(
+                                    request.source_lang,
+                                    request.target_lang,
+                                    request.code,
+                                    "".join(full_response),
+                                )
                         except json.JSONDecodeError:
                             pass
         except httpx.HTTPError as exc:
