@@ -43,16 +43,9 @@ body {
   letter-spacing: 0.05em;
 }
 
-.selectors {
-  display: flex;
-  align-items: center;
-  gap: 16px;
-}
-
-.arrow {
-  font-size: 1.4rem;
-  color: #e94560;
-  line-height: 1;
+.shortcut-hint {
+  font-size: 0.75rem;
+  color: #444;
 }
 
 /* ── Language selector ── */
@@ -90,26 +83,161 @@ body {
   display: flex;
   flex: 1;
   overflow: hidden;
+  padding: 0 24px 16px;
 }
 
 .editor-panel {
   flex: 1;
   display: flex;
   flex-direction: column;
-  position: relative;
-  border-right: 1px solid #0f3460;
   overflow: hidden;
   min-width: 0;
+  border-right: 1px solid #0f3460;
+}
+
+.editor-panel.source-panel {
+  border-left: 1px solid #0f3460;
 }
 
 .editor-panel.output-panel {
-  border-right: none;
+  border-right: 1px solid #0f3460;
+}
+
+/* ── Panel header ── */
+.editor-panel-header {
+  background: #131c32;
+  border-bottom: 1px solid #0f3460;
+  padding: 6px 14px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-shrink: 0;
+}
+
+.panel-header-left {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.panel-header-right {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.panel-label {
+  font-size: 0.7rem;
+  color: #556080;
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+  font-weight: 600;
+}
+
+.panel-lang-select {
+  background: #0f3460;
+  color: #c0c8e0;
+  border: 1px solid #1a4a7a;
+  border-radius: 5px;
+  padding: 3px 8px;
+  font-size: 0.8rem;
+  font-weight: 500;
+  cursor: pointer;
+  outline: none;
+  transition: border-color 0.15s;
+}
+
+.panel-lang-select:focus {
+  border-color: #e94560;
+}
+
+/* ── Status badge (inline in output panel header) ── */
+@keyframes status-pulse {
+  0%   { opacity: 1; }
+  50%  { opacity: 0.5; }
+  100% { opacity: 1; }
+}
+
+.status-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-size: 0.7rem;
+  font-weight: 600;
+}
+
+.status-badge.loading {
+  background: #0a2040;
+  color: #4a90d0;
+  border: 1px solid #1a4a7a;
+  animation: status-pulse 1.8s ease-in-out infinite;
+}
+
+.status-badge.cached {
+  background: #0a2a1a;
+  color: #3ab870;
+  border: 1px solid #1a5a30;
+}
+
+.status-badge.error {
+  background: #2a0a0a;
+  color: #d04040;
+  border: 1px solid #5a1a1a;
+  max-width: 200px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.status-dot {
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+
+.status-dot.loading { background: #4a90d0; }
+.status-dot.cached  { background: #3ab870; }
+.status-dot.error   { background: #d04040; }
+
+/* ── Copy button ── */
+.copy-btn {
+  background: transparent;
+  border: 1px solid #1a3060;
+  color: #6688aa;
+  border-radius: 4px;
+  padding: 2px 8px;
+  font-size: 0.75rem;
+  cursor: pointer;
+  transition: border-color 0.15s, color 0.15s;
+}
+
+.copy-btn:hover:not(:disabled) {
+  border-color: #e94560;
+  color: #e94560;
+}
+
+.copy-btn:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+/* ── Code area + ghost skeleton ── */
+.editor-code-area {
+  flex: 1;
+  position: relative;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
 }
 
 .code-editor {
   flex: 1;
   overflow: auto;
-  height: 100%;
+  min-height: 0;
 }
 
 .code-editor .cm-editor {
@@ -120,31 +248,32 @@ body {
   overflow: auto;
 }
 
-/* ── Status overlays ── */
-.status {
+@keyframes ghost-shimmer {
+  0%   { opacity: 0.4; }
+  50%  { opacity: 0.85; }
+  100% { opacity: 0.4; }
+}
+
+.ghost-skeleton {
   position: absolute;
-  top: 8px;
-  right: 12px;
-  z-index: 10;
-  padding: 3px 12px;
-  border-radius: 999px;
-  font-size: 0.75rem;
-  font-weight: 500;
+  inset: 0;
+  padding: 10px 14px;
   pointer-events: none;
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
 }
 
-.status.loading {
-  background: #0f3460;
-  color: #60a8e0;
+.ghost-line {
+  height: 11px;
+  border-radius: 3px;
+  background: linear-gradient(90deg, #1a2540 0%, #1e2e4a 50%, #1a2540 100%);
+  opacity: 0.4;
 }
 
-.status.error {
-  background: #3d1515;
-  color: #e06060;
-  max-width: 300px;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
+.ghost-line.shimmer {
+  animation: ghost-shimmer 1.8s ease-in-out infinite;
 }
 
 /* ── Prompt bar ── */
@@ -202,4 +331,52 @@ body {
 .prompt-button:disabled {
   opacity: 0.4;
   cursor: not-allowed;
+}
+
+/* ── Clear buttons ── */
+.editor-clear-btn {
+  background: transparent;
+  border: none;
+  color: #8888a8;
+  cursor: pointer;
+  font-size: 1.1rem;
+  padding: 2px 6px;
+  border-radius: 4px;
+  line-height: 1;
+  transition: color 0.15s, background 0.15s;
+}
+
+.editor-clear-btn:hover {
+  color: #e94560;
+  background: rgba(233, 69, 96, 0.1);
+}
+
+.prompt-input-wrapper {
+  position: relative;
+  flex: 1;
+}
+
+.prompt-input-wrapper .prompt-input {
+  width: 100%;
+  padding-right: 32px;
+}
+
+.prompt-clear-btn {
+  position: absolute;
+  right: 8px;
+  top: 50%;
+  transform: translateY(-50%);
+  background: transparent;
+  border: none;
+  color: #8888a8;
+  cursor: pointer;
+  font-size: 1.1rem;
+  padding: 2px 5px;
+  line-height: 1;
+  border-radius: 3px;
+  transition: color 0.15s;
+}
+
+.prompt-clear-btn:hover {
+  color: #e94560;
 }
