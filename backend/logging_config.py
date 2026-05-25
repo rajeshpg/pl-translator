@@ -5,6 +5,17 @@ from pathlib import Path
 
 APP_LOGGER = "pl_translator"
 
+_LOGGER_DISPLAY_NAMES = {
+    "uvicorn.error": "uvicorn",
+}
+
+
+class _Formatter(logging.Formatter):
+    def format(self, record: logging.LogRecord) -> str:
+        record = logging.makeLogRecord(record.__dict__)
+        record.name = _LOGGER_DISPLAY_NAMES.get(record.name, record.name)
+        return super().format(record)
+
 
 def setup_logging(logs_dir: Path | None = None) -> None:
     logger = logging.getLogger(APP_LOGGER)
@@ -16,7 +27,7 @@ def setup_logging(logs_dir: Path | None = None) -> None:
 
     logs_dir.mkdir(exist_ok=True)
 
-    fmt = logging.Formatter(
+    fmt = _Formatter(
         "%(asctime)s %(levelname)-8s %(name)s  %(message)s",
         datefmt="%Y-%m-%dT%H:%M:%S",
     )
@@ -37,3 +48,10 @@ def setup_logging(logs_dir: Path | None = None) -> None:
     logger.addHandler(console)
     logger.addHandler(file_handler)
     logger.propagate = False
+
+    for uvicorn_logger_name in ("uvicorn", "uvicorn.error", "uvicorn.access"):
+        uv_logger = logging.getLogger(uvicorn_logger_name)
+        uv_logger.handlers.clear()
+        uv_logger.addHandler(console)
+        uv_logger.addHandler(file_handler)
+        uv_logger.propagate = False

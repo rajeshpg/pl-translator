@@ -8,23 +8,39 @@ class TranslationCache:
             self._client = chromadb.PersistentClient(path=path)
         else:
             self._client = chromadb.EphemeralClient()
-        self._collection = self._client.get_or_create_collection("translations")
+        self._translations = self._client.get_or_create_collection("translations")
+        self._generations = self._client.get_or_create_collection("generations")
+        self._agent_generations = self._client.get_or_create_collection("agent_generations")
 
-    def _key(self, source_lang: str, target_lang: str, code: str) -> str:
-        return hashlib.sha256(
-            f"{source_lang}\x00{target_lang}\x00{code}".encode()
-        ).hexdigest()
+    def _key(self, *parts: str) -> str:
+        return hashlib.sha256("\x00".join(parts).encode()).hexdigest()
 
     def get(self, source_lang: str, target_lang: str, code: str) -> str | None:
         key = self._key(source_lang, target_lang, code)
-        results = self._collection.get(ids=[key])
+        results = self._translations.get(ids=[key])
         docs = results.get("documents") or []
         return docs[0] if docs else None
 
     def set(self, source_lang: str, target_lang: str, code: str, translation: str) -> None:
         key = self._key(source_lang, target_lang, code)
-        self._collection.upsert(
+        self._translations.upsert(
             documents=[translation],
+            metadatas=[{"key": key}],
+            ids=[key],
+        )
+
+    def get_generated(self, lang: str, prompt: str, *, agent: bool = False) -> str | None:
+        collection = self._agent_generations if agent else self._generations
+        key = self._key(lang, prompt)
+        results = collection.get(ids=[key])
+        docs = results.get("documents") or []
+        return docs[0] if docs else None
+
+    def set_generated(self, lang: str, prompt: str, code: str, *, agent: bool = False) -> None:
+        collection = self._agent_generations if agent else self._generations
+        key = self._key(lang, prompt)
+        collection.upsert(
+            documents=[code],
             metadatas=[{"key": key}],
             ids=[key],
         )

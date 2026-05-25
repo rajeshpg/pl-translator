@@ -90,14 +90,28 @@ async def generate(request: GenerateRequest):
         raise HTTPException(status_code=400, detail="prompt must not be empty")
 
     logger.info("POST /generate lang=%s prompt_len=%d", request.source_lang, len(request.prompt))
+
+    hit = _cache.get_generated(request.source_lang, request.prompt)
+    if hit:
+        logger.info("cache hit /generate lang=%s result_len=%d", request.source_lang, len(hit))
+        async def _cached():
+            yield f"data: {json.dumps({'response': hit, 'cached': True, 'done': True})}\n\n"
+        return StreamingResponse(_cached(), media_type="text/event-stream")
+
     prompt = f"Write {request.source_lang} code for the following: {request.prompt}"
 
     async def _stream():
+        full_response: list[str] = []
         try:
             async for chunk in _llm.generate_stream(prompt, GENERATE_SYSTEM_PROMPT):
                 yield f"data: {json.dumps(chunk)}\n\n"
+                if chunk.get("response"):
+                    full_response.append(chunk["response"])
                 if chunk.get("done"):
                     _log_metrics(chunk, request.source_lang, "generate")
+                    result = "".join(full_response)
+                    if result:
+                        _cache.set_generated(request.source_lang, request.prompt, result)
         except Exception as exc:
             logger.warning("POST /generate error lang=%s: %s", request.source_lang, exc)
             yield f"data: {json.dumps({'error': str(exc)})}\n\n"
@@ -112,9 +126,18 @@ async def agent_generate(request: GenerateRequest):
 
     logger.info("POST /agent/generate lang=%s prompt_len=%d", request.source_lang, len(request.prompt))
 
+    hit = _cache.get_generated(request.source_lang, request.prompt, agent=True)
+    if hit:
+        logger.info("cache hit /agent/generate lang=%s result_len=%d", request.source_lang, len(hit))
+        async def _cached():
+            yield f"data: {json.dumps({'event': 'done', 'code': hit, 'iterations': 0, 'cached': True})}\n\n"
+        return StreamingResponse(_cached(), media_type="text/event-stream")
+
     async def _stream():
         async for event in _generation_service.generate(request.prompt, request.source_lang):
             yield f"data: {json.dumps(event)}\n\n"
+            if event.get("event") == "done" and event.get("code"):
+                _cache.set_generated(request.source_lang, request.prompt, event["code"], agent=True)
 
     return StreamingResponse(_stream(), media_type="text/event-stream")
 
